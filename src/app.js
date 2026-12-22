@@ -84,7 +84,8 @@
       const d = el("details");
       d.append(el("summary", null, "Equation and source"), el("p", "eq", equation(r)),
         el("p", "src", `${energyText(r)}${r.source}`));
-      return [el("p", null, r.note), d];
+      // Compounds and materials use one sentence for both; the pop-up already shows it.
+      return r.note === DATA.items[id].blurb ? [d] : [el("p", null, r.note), d];
     });
   }
 
