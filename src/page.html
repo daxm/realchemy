@@ -36,7 +36,7 @@ section{display:flex;flex-direction:column;gap:14px}
 .dial label{font-family:var(--display)}.dial output{font-variant-numeric:tabular-nums;font-weight:700}
 .dial input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--brass)}
 .dial small{grid-column:1/-1;color:var(--soft);font-style:italic}
-.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1}#waitrow{margin-top:12px}.hintbtn{margin-top:8px}
 #react{flex-basis:100%;font:700 20px var(--display);background:linear-gradient(var(--brass2),var(--brass));min-height:54px}
 #result{border-left:2px solid var(--brass);padding-left:12px;min-height:60px}
 #result.ok h2{color:var(--verd)}
@@ -115,12 +115,13 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
           <button type="button" id="elec" aria-pressed="false">Current: off</button>
           <button type="button" id="light" aria-pressed="false">Light: off</button>
         </div>
+        <div class="row" id="waitrow">
+        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option><option value="31556926">1 year</option><option value="3155692600">100 years</option><option value="3.1556926e13">1 million years</option><option value="3.1556926e16">1 billion years</option></select>
+          <button type="button" id="wait">Wait</button>
+        </div>
       </details>
       <div class="row">
         <button type="button" id="react">React</button>
-        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option><option value="31556926">1 year</option><option value="3155692600">100 years</option><option value="3.1556926e13">1 million years</option><option value="3.1556926e16">1 billion years</option></select>
-        <button type="button" id="wait">Wait</button>
-        <button type="button" id="hint">Hint</button>
       </div>
     </section>
     <section id="library" hidden>

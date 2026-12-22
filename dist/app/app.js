@@ -770,7 +770,34 @@ if (typeof module !== "undefined") module.exports = Engine;
     return news;
   }
 
-  function report(title, text, { news = [], reaction, quality, ok } = {}) {
+  // Offered only when nothing happened. Each tap says a little more about the same suggestion,
+  // and a different suggestion starts again at the first level.
+  let hinted = { id: null, level: 0 };
+  function hintButton() {
+    const wrap = el("div");
+    const btn = el("button", "hintbtn", "Hint");
+    btn.type = "button";
+    const say = el("p", "hinttext");
+    btn.onclick = () => {
+      const have = new Set([...shelfIds(), ...STARTERS]);
+      const first = Engine.hint(DATA, have, save.found, 1);
+      if (!first) {
+        say.textContent = "Everything you can make from your ingredients, you have already made. Try new temperatures, a spark, current or light, or search the ingredients for something you have not combined yet.";
+        btn.hidden = true;
+        return;
+      }
+      const level = first.id === hinted.id ? Math.min(3, hinted.level + 1) : 1;
+      const h = Engine.hint(DATA, have, save.found, level);
+      hinted = { id: h.id, level };
+      say.textContent = `Hint ${level} of 3: ${h.text}`;
+      btn.textContent = level < 3 ? "More hint" : "Hint";
+      btn.hidden = level >= 3;
+    };
+    wrap.append(btn, say);
+    return wrap;
+  }
+
+  function report(title, text, { news = [], reaction, quality, ok, hint } = {}) {
     const box = $("#result");
     box.className = ok ? "ok" : "";
     box.replaceChildren(el("h2", null, title), el("p", null, text));
@@ -788,6 +815,7 @@ if (typeof module !== "undefined") module.exports = Engine;
       box.append(d);
     }
     news.forEach((n) => box.append(el("p", "news", n)));
+    if (hint) box.append(hintButton());
     // The result sits above the crucible, so bring it into view if the player is working further down.
     box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
@@ -807,27 +835,12 @@ if (typeof module !== "undefined") module.exports = Engine;
       return;
     } else {
       const cold = out.why === "cold" && out.barrier && T() < 1e5;
-      report("Nothing happens", out.text, { news: record(null, [...(cold ? ["cold"] : []), ...(out.wall ? ["iron_wall"] : [])]) });
+      report("Nothing happens", out.text, { hint: true, news: record(null, [...(cold ? ["cold"] : []), ...(out.wall ? ["iron_wall"] : [])]) });
     }
     render();
   };
 
   const BADGE_FOR_DECAY = { "decay|n|B-": ["gone"], "decay|t|B-": ["patient"] };
-  // Each tap on Hint says a little more about the same suggestion. A new suggestion starts again at the first level.
-  let hinted = { id: null, level: 0 };
-  $("#hint").onclick = () => {
-    const have = new Set([...shelfIds(), ...STARTERS]);
-    const first = Engine.hint(DATA, have, save.found, 1);
-    if (!first) {
-      report("No hint to give", "Everything you can make from your ingredients, you have already made. Try new temperatures, a spark, current or light, or search the ingredients for something you have not combined yet.");
-      return;
-    }
-    const level = first.id === hinted.id ? Math.min(3, hinted.level + 1) : 1;
-    const h = Engine.hint(DATA, have, save.found, level);
-    hinted = { id: h.id, level };
-    report(`Hint ${level} of 3`, h.text + (level < 3 ? " Tap Hint again for more." : ""));
-  };
-
   $("#wait").onclick = () => {
     const seconds = +$("#span").value;
     const out = Engine.wait(DATA, bench, seconds);
