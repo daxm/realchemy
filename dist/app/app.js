@@ -340,6 +340,31 @@ const Engine = (() => {
     return out.sort((a, b) => weight(a) - weight(b));
   }
 
+  // A short, spoiler-free look at what is within reach, for the box that shows when nothing has just happened.
+  const KIND_COUNT = { nuclear: ["nuclear reaction", "nuclear reactions"], hadron: ["nuclear reaction", "nuclear reactions"],
+    atomic: ["atom", "atoms"], chemical: ["chemical reaction", "chemical reactions"], mix: ["material", "materials"],
+    decay: ["decay", "decays"] };
+  function heatWords(T) {
+    return T < 400 ? "works at about room temperature" : T < 1500 ? "wants furnace heat" : T < 1e4 ? "wants white-hot heat"
+      : T < 1e6 ? "wants more heat than the surface of any star" : T < 1e8 ? "wants the heat of a star's core"
+      : T < 1e10 ? "wants the heat of an exploding star" : "wants the heat of the newborn universe";
+  }
+  function nearby(data, have, found) {
+    const options = hintOptions(data, have, new Set(found));
+    if (!options.length) return { count: 0, text: "Everything within reach has been made. Try new temperatures, a spark, current or light, or bring in ingredients you have not used together yet." };
+    const counts = {};
+    for (const r of options) {
+      const w = KIND_COUNT[r.kind] || ["reaction", "reactions"];
+      counts[w[0]] = counts[w[0]] || { n: 0, plural: w[1] };
+      counts[w[0]].n++;
+    }
+    const parts = Object.entries(counts).map(([one, c]) => `${c.n} ${c.n === 1 ? one : c.plural}`);
+    const r = options[0];
+    const T = r.kind === "decay" ? null : (r.best && (r.best[1] || r.best[0])) || r.tmin || r.tmax;
+    const tail = r.kind === "decay" ? "The nearest one needs only time." : T ? `The nearest one ${heatWords(T)}.` : "";
+    return { count: options.length, text: `With what you hold, ${parts.join(", ")} ${options.length === 1 ? "is" : "are"} within reach. ${tail}`.trim() };
+  }
+
   function hint(data, have, found, level = 1) {
     const options = hintOptions(data, have, new Set(found));
     if (!options.length) return null;
@@ -375,7 +400,7 @@ const Engine = (() => {
     return [item.name, item.symbol, plain, item.element].some((s) => s && s.toLowerCase().includes(q));
   }
 
-  return { react, wait, quality, fmtT, fmtSpan, matches, hint, expand, reactionById, capture, atom, decays, generated, nid };
+  return { react, wait, quality, fmtT, fmtSpan, matches, hint, nearby, expand, reactionById, capture, atom, decays, generated, nid };
 })();
 if (typeof module !== "undefined") module.exports = Engine;
 
@@ -890,7 +915,17 @@ if (typeof module !== "undefined") module.exports = Engine;
     render();
   };
 
-  $("#clear").onclick = () => { bench = {}; render(); };
+  // The resting message. A new player is pointed at quarks. Once something is found, it says what is within reach.
+  function idle() {
+    if (!save.found.length && !save.sandbox) return;
+    const have = new Set([...shelfIds(), ...STARTERS]);
+    const n = Engine.nearby(DATA, have, save.found);
+    const box = $("#result");
+    box.className = "";
+    box.replaceChildren(el("h2", null, "Within reach"), el("p", null, n.text));
+  }
+
+  $("#clear").onclick = () => { bench = {}; render(); idle(); };
   for (const k of Object.keys(TOGGLES)) {
     $(`#${k}`).onclick = () => {
       on[k] = !on[k];
@@ -940,4 +975,5 @@ if (typeof module !== "undefined") module.exports = Engine;
 
   dials();
   render();
+  idle();
 })();

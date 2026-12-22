@@ -509,7 +509,17 @@
     render();
   };
 
-  $("#clear").onclick = () => { bench = {}; render(); };
+  // The resting message. A new player is pointed at quarks. Once something is found, it says what is within reach.
+  function idle() {
+    if (!save.found.length && !save.sandbox) return;
+    const have = new Set([...shelfIds(), ...STARTERS]);
+    const n = Engine.nearby(DATA, have, save.found);
+    const box = $("#result");
+    box.className = "";
+    box.replaceChildren(el("h2", null, "Within reach"), el("p", null, n.text));
+  }
+
+  $("#clear").onclick = () => { bench = {}; render(); idle(); };
   for (const k of Object.keys(TOGGLES)) {
     $(`#${k}`).onclick = () => {
       on[k] = !on[k];
@@ -559,4 +569,5 @@
 
   dials();
   render();
+  idle();
 })();

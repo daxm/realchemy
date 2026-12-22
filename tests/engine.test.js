@@ -230,3 +230,12 @@ test("hints fall back to the isotope table once written recipes are used up", ()
 test("a two-outcome reaction teaches both products on first discovery", () => {
   assert.equal(DATA.hand.dd.branches.flatMap((b) => Object.keys(b.outputs)).sort().join(), "he3,n,p,t");
 });
+
+test("nearby describes what is within reach without naming it", () => {
+  const n = Engine.nearby(DATA, new Set(["u", "d", "e"]), []);
+  assert.ok(n.count >= 1);
+  assert.match(n.text, /within reach/);
+  assert.match(n.text, /newborn universe/);
+  assert.doesNotMatch(n.text, /Proton/);
+  assert.equal(Engine.nearby(DATA, new Set(["u"]), []).count, 0);
+});
