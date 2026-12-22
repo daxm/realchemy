@@ -40,7 +40,7 @@ ITEMS = {
                None, "molecule", "O", None, "H2"),
     "H2O": item("H\u2082O", "Water", 0, 18, 10, "Two hydrogens bonded to one oxygen.", None, "molecule"),
     # Particles thrown off by reactions. They land on the bench, and finding one counts as a discovery.
-    "gamma": item("\u03b3", "Gamma ray", 0, 0, 0, "A photon: a packet of light with no mass and no charge, energetic enough to come from a nucleus. It is not a proton.", 0, "particle"),
+    "gamma": item("\u03b3", "Gamma ray", 0, 0, 0, "A photon: a packet of light with no mass and no charge, energetic enough to come from a nucleus.", 0, "particle"),
     "ep": item("e\u207a", "Positron", 1, 0, -1, "The electron's antimatter twin. Meet an electron and both turn to light.", 0.51099895, "particle"),
     "nu": item("\u03bd", "Neutrino", 0, 0, 1, "Almost no mass and no charge. Trillions pass through you every second without touching anything.", 0, "particle"),
     "anu": item("\u03bd\u0304", "Antineutrino", 0, 0, -1, "The neutrino's antimatter twin, thrown off whenever a neutron turns into a proton.", 0, "particle"),
