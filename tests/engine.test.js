@@ -36,12 +36,12 @@ test("protons need a star", () => {
 });
 
 test("leftovers stay on the bench", () => {
-  assert.deepEqual(go({ p: 2, n: 1 }, 1e8).bench, { p: 1, d2: 1 });
+  assert.deepEqual(go({ p: 2, n: 1 }, 1e8).bench, { p: 1, d2: 1, gamma: 1 });
 });
 
 test("decay follows the half-life", () => {
   const n = { n: 1 };
-  assert.deepEqual(Engine.wait(DATA, n, 610, () => 0.49).bench, { p: 1 });
+  assert.deepEqual(Engine.wait(DATA, n, 610, () => 0.49).bench, { p: 1, e: 1, anu: 1 });
   assert.deepEqual(Engine.wait(DATA, n, 610, () => 0.51).bench, { n: 1 });
   assert.deepEqual(Engine.wait(DATA, { p: 1 }, 1e12).bench, { p: 1 });
 });
@@ -113,12 +113,12 @@ test("a pair with no bound result is explained", () => {
 });
 
 test("isotopes decay by the mode and share the table gives", () => {
-  assert.deepEqual(Engine.wait(DATA, { "14C": 1 }, 5730 * 31556926, () => 0.1).bench, { "14N": 1 });
+  assert.deepEqual(Engine.wait(DATA, { "14C": 1 }, 5730 * 31556926, () => 0.1).bench, { "14N": 1, e: 1, anu: 1 });
   assert.deepEqual(Engine.wait(DATA, { "238U": 1 }, 4.468e9 * 31556926, () => 0.1).bench, { "234Th": 1, he4: 1 });
   assert.deepEqual(Engine.wait(DATA, { "56Fe": 1 }, 1e30).bench, { "56Fe": 1 });
   // Electron capture needs an electron on the bench.
   assert.deepEqual(Engine.wait(DATA, { "7Be": 1 }, 1e9, () => 0.1).bench, { "7Be": 1 });
-  assert.deepEqual(Engine.wait(DATA, { "7Be": 1, e: 1 }, 1e9, () => 0.1).bench, { "7Li": 1 });
+  assert.deepEqual(Engine.wait(DATA, { "7Be": 1, e: 1 }, 1e9, () => 0.1).bench, { "7Li": 1, nu: 1 });
 });
 
 test("search finds names, symbols and elements", () => {
@@ -166,17 +166,17 @@ test("everything in the collection can be reached", () => {
     changed = false;
     for (const r of hands) {
       if (!Object.keys(r.inputs).every((i) => have.has(i)) || (r.cat || []).some((i) => !have.has(i))) continue;
-      for (const o of Object.keys(r.outputs)) changed = give(o) || changed;
+      for (const o of [...Object.keys(r.outputs), ...r.emits]) changed = give(o) || changed;
     }
     for (const g of Object.keys(DATA.items)) if (item(g).gift && have.has(item(g).gift)) changed = give(g) || changed;
     for (; done < pairs.length; done++) {
       const [ka, kb] = pairs[done];
       const [a, b] = [keyToId(ka), keyToId(kb)];
       const r = Engine.capture(DATA, a, b);
-      if (r && !r.endo) for (const o of Object.keys(r.outputs)) changed = give(o) || changed;
+      if (r && !r.endo) for (const o of [...Object.keys(r.outputs), ...r.emits]) changed = give(o) || changed;
     }
     for (const k of [...nuclei]) {
-      for (const d of Engine.decays(DATA, keyToId(k))) for (const o of Object.keys(d.outputs)) changed = give(o) || changed;
+      for (const d of Engine.decays(DATA, keyToId(k))) for (const o of [...Object.keys(d.outputs), ...d.emits]) changed = give(o) || changed;
       const r = Engine.atom(DATA, keyToId(k));
       if (r) changed = give(Object.keys(r.outputs)[0]) || changed;
     }

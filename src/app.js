@@ -400,7 +400,7 @@
     if (reaction) {
       if (!save.done.includes(reaction.id)) save.done.push(reaction.id);
       // A reaction with real alternatives teaches all of them, even though only one happened this time.
-      for (const id of (reaction.branches || [reaction]).flatMap((b) => Object.keys(b.outputs))) {
+      for (const id of (reaction.branches || [reaction]).flatMap((b) => [...Object.keys(b.outputs), ...(b.emits || [])])) {
         if (DISC.has(id) && !save.found.includes(id)) {
           save.found.push(id);
           news.push(`Discovered: ${DATA.items[id].name}`);

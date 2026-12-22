@@ -232,13 +232,15 @@ const Engine = (() => {
     const next = { ...bench };
     for (const [k, n] of Object.entries(r.inputs)) next[k] -= n;
     for (const [k, n] of Object.entries(r.outputs)) next[k] = (next[k] || 0) + n;
+    for (const k of r.emits || []) next[k] = (next[k] || 0) + 1; // thrown-off particles stay on the bench
     for (const k of Object.keys(next)) if (!next[k]) delete next[k];
     return next;
   }
 
+  const LOOSE = new Set(["gamma", "nu", "anu", "ep"]); // spare particles do not change what a nucleus can do
   function explainNothing(data, bench, c) {
-    const ids = Object.keys(bench);
-    if (!ids.length) return { text: "The bench is empty. Tap an ingredient to add it." };
+    const ids = Object.keys(bench).filter((i) => !LOOSE.has(i));
+    if (!Object.keys(bench).length) return { text: "The bench is empty. Tap an ingredient to add it." };
     if (ids.every((i) => i === "u" || i === "d")) {
       const n = (bench.u || 0) + (bench.d || 0);
       if (n < 3) return { text: "Protons and neutrons are made of three quarks. Add more." };
