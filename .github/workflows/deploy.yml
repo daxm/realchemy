@@ -22,12 +22,18 @@ jobs:
             echo "::notice::CPANEL_TOKEN is not set yet, so nothing was deployed."
             exit 0
           fi
+          # The host's bot protection sometimes answers GitHub with a "verifying your request" page,
+          # so each call is tried up to five times.
           call() {
-            out=$(curl -sS --fail-with-body --get "https://$CPANEL_HOST:2083/execute/$1" \
-              -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
-              --data-urlencode "repository_root=$REPO_ROOT" "${@:2}")
-            echo "$out"
-            echo "$out" | grep -q '"status":1' || { echo "::error::cPanel call $1 failed"; exit 1; }
+            for try in 1 2 3 4 5; do
+              out=$(curl -sS --fail-with-body --get "https://$CPANEL_HOST:2083/execute/$1" \
+                -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
+                --data-urlencode "repository_root=$REPO_ROOT" "${@:2}") || true
+              if echo "$out" | grep -q '"status":1'; then echo "$out"; return 0; fi
+              echo "Attempt $try of $1 failed."; sleep $((try * 10))
+            done
+            echo "$out" | head -c 600
+            echo "::error::cPanel call $1 failed"; exit 1
           }
           call VersionControl/update --data-urlencode "branch=main"
           call VersionControlDeployment/create
