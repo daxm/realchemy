@@ -30,7 +30,7 @@ def main():
     html = (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-        '<meta name="theme-color" content="#eadbb5">\n'
+        '<meta name="theme-color" content="#17120e">\n'
         '<link rel="manifest" href="manifest.webmanifest">\n'
         '<link rel="apple-touch-icon" href="icon-192.png">\n'
         '<style>[hidden]{display:none!important}body{padding-top:env(safe-area-inset-top)}</style>\n'
@@ -45,7 +45,7 @@ def main():
     (APP / "manifest.webmanifest").write_text(json.dumps({
         "name": "ReAlchemy", "short_name": "ReAlchemy", "start_url": "./", "scope": "./",
         "display": "standalone", "orientation": "portrait",
-        "background_color": "#eadbb5", "theme_color": "#eadbb5",
+        "background_color": "#17120e", "theme_color": "#17120e",
         "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png",
                    "purpose": "any maskable"} for n in (192, 512)],
     }, indent=1))
