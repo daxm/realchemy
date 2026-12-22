@@ -16,7 +16,7 @@
   const isNucleus = (id) => !!DATA.items[id].nuc;
   const NUCLEI = DISCOVERABLE.filter(isNucleus).length;
 
-  const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false });
+  const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false, folded: [] });
   // Older saves used other names for two decays.
   const ALIAS = { ndecay: "decay|n|B-", tdecay: "decay|t|B-" };
   const clean = (s) => ({
@@ -25,6 +25,7 @@
     done: [...new Set((s.done || []).map((k) => ALIAS[k] || k))].filter((k) => Engine.reactionById(DATA, k)),
     sandbox: !!s.sandbox,
     gifts: !!s.gifts,
+    folded: (s.folded || []).filter((k) => typeof k === "string"),
   });
   let save = fresh();
   try { save = clean(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
@@ -176,23 +177,35 @@
     return (GROUPS[x][0] === "nucleus" || GROUPS[x][0] === "atom") ? place(a[0]) - place(b[0]) : a[1] - b[1];
   }).map(([id]) => id);
 
-  // Long lists show a page at a time. With no kind chosen, a heading starts each group.
+  // Long lists show a page at a time. With no kind chosen and nothing typed, a heading starts each group,
+  // and tapping it folds the group away. Folded items do not use up any of the page.
   function paged(ids, filter, redraw, make) {
     ids = byComplexity(ids);
-    const shown = ids.slice(0, filter.state.limit);
+    const grouped = !filter.state.kind && !filter.state.query.trim();
+    const open = grouped ? ids.filter((id) => !save.folded.includes(kindOf(id))) : ids;
+    const shown = open.slice(0, filter.state.limit);
     const nodes = [];
-    let last = null;
-    for (const id of shown) {
-      const k = kindOf(id);
-      if (!filter.state.kind && k !== last) {
-        const total = ids.filter((o) => kindOf(o) === k).length;
-        nodes.push(el("h4", "group", `${GROUPS.find(([g]) => g === k)[1]} \u00b7 ${total}`));
-        last = k;
+    if (grouped) {
+      for (const [k, name] of GROUPS) {
+        const total = ids.filter((id) => kindOf(id) === k).length;
+        if (!total) continue;
+        const folded = save.folded.includes(k);
+        const items = shown.filter((id) => kindOf(id) === k);
+        if (!folded && !items.length) break; // the page is full; "Show more" brings the rest
+        const head = el("button", "group", `${name} \u00b7 ${total}`);
+        head.type = "button";
+        head.setAttribute("aria-expanded", !folded);
+        head.onclick = () => {
+          save.folded = folded ? save.folded.filter((f) => f !== k) : [...save.folded, k];
+          persist();
+          renderShelf();
+          renderCollection();
+        };
+        nodes.push(head, ...items.map(make));
       }
-      nodes.push(make(id));
-    }
-    if (ids.length > shown.length) {
-      const more = el("button", "more", `Show more (${shown.length} of ${ids.length})`);
+    } else nodes.push(...shown.map(make));
+    if (open.length > shown.length) {
+      const more = el("button", "more", `Show more (${shown.length} of ${open.length})`);
       more.type = "button";
       more.onclick = () => { filter.state.limit += PAGE; redraw(); };
       nodes.push(more);
@@ -292,6 +305,9 @@
     if (fresh.length) {
       bench = {}; // A discovery leaves a clean crucible for the next experiment.
       fresh.forEach((k) => arriving.add(k));
+      // Open the group a new item belongs to, so it has somewhere to land.
+      save.folded = save.folded.filter((f) => !fresh.some((k) => kindOf(k) === f));
+      persist();
       inShelf.reset();
     }
     return { news, show: () => celebrate(fresh, news.filter((n) => !n.startsWith("Discovered:"))) };
