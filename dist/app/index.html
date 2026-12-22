@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eadbb5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>[hidden]{display:none!important}body{padding-top:env(safe-area-inset-top)}</style>
+<title>ReAlchemy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya:wght@400;500;700&display=swap">
+<style>
+/* One column: header, tabs, crucible, dials, result, shelf. A single parchment look. */
+:root{--parch:#eadbb5;--leaf:#f6ecd0;--ink:#2e2012;--soft:#6a5334;--brass:#9a7326;--brass2:#e2c36c;--wax:#8c2f23;--verd:#2f6a57;
+  --display:"Cinzel",Georgia,serif;--body:"Alegreya",Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,var(--leaf),var(--parch) 70%) var(--parch);color:var(--ink);font:17px/1.45 var(--body);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:28px;letter-spacing:.04em}h2{font-size:20px}h3{font-size:15px}
+p{margin:4px 0}
+header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px double var(--brass);padding-bottom:6px}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:1px solid var(--brass);border-radius:6px;background:var(--leaf);padding:6px 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--verd);outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+nav button{font-family:var(--display);font-size:14px}
+nav button[aria-pressed=true],#spark[aria-pressed=true]{background:var(--ink);color:var(--leaf)}
+section{display:flex;flex-direction:column;gap:14px}
+#bench{min-height:120px;border:4px solid var(--brass);border-radius:12px 12px 60px 60px;background:var(--leaf);box-shadow:inset 0 -18px 30px #9a732640;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center;padding:12px}
+.chip{display:flex;flex-direction:column;align-items:center;min-width:76px;line-height:1.15;border-radius:30px}
+.chip b{font-size:21px}.chip span{font-size:12px;color:var(--soft)}
+.chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--wax)}
+#shelf{display:flex;flex-wrap:wrap;gap:8px}
+.dial{display:grid;grid-template-columns:1fr auto;column-gap:8px}
+.dial label{font-family:var(--display)}.dial output{font-variant-numeric:tabular-nums;font-weight:700}
+.dial input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--brass)}
+.dial small{grid-column:1/-1;color:var(--soft);font-style:italic}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1}
+#react{flex-basis:100%;font:700 20px var(--display);background:linear-gradient(var(--brass2),var(--brass));min-height:54px}
+#result{border-left:2px solid var(--brass);padding-left:12px;min-height:60px}
+#result.ok h2{color:var(--verd)}
+.quality{display:flex;gap:8px;align-items:center;flex-wrap:wrap}meter{width:140px}
+.news{font-weight:700;color:var(--wax)}
+.src{font-size:14px;color:var(--soft)}.eq{font-size:20px}
+summary{cursor:pointer;min-height:32px}
+.empty{color:var(--soft);font-style:italic;text-align:center}
+#ptable{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));gap:2px}
+.scroll{overflow-x:auto}
+.cell{border:1px solid var(--brass);text-align:center;padding:2px;opacity:.55}
+.cell.found{opacity:1;background:var(--brass2)}.cell small{display:block;font-size:10px}
+#things{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{border:1px solid var(--brass);border-radius:6px;padding:8px;background:var(--leaf);font-size:14px}
+.card b{font-size:22px}.card.unknown{background:none;border-style:dashed;color:var(--soft)}
+.badge{display:flex;gap:12px;align-items:flex-start}
+.badge>div{min-width:0;flex:1}
+.seal{flex:none;width:48px;height:48px;border-radius:50%;border:2px dashed var(--brass);display:grid;place-items:center;font-size:24px}
+.badge.got .seal{border:3px solid #5e1c14;background:var(--wax);color:var(--brass2)}
+progress{width:120px;accent-color:var(--brass);margin-right:6px}
+textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:8px;font-size:16px}
+</style>
+</head><body>
+<div class="wrap">
+  <header><h1>ReAlchemy</h1><div>Seals <b id="count"></b></div></header>
+  <nav aria-label="Rooms">
+    <button type="button" data-view="lab" aria-pressed="true">Bench</button>
+    <button type="button" data-view="library" aria-pressed="false">Collection</button>
+    <button type="button" data-view="hall" aria-pressed="false">Seals</button>
+  </nav>
+  <main>
+    <section id="lab">
+      <div id="bench" aria-label="Crucible. Tap an item to remove it."></div>
+      <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
+        <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
+      <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
+        <input type="range" id="press" min="-10" max="12" step="0.25" value="0"><small id="pnote"></small></div>
+      <div class="row" id="sparkwrap" hidden><button type="button" id="spark" aria-pressed="false">Spark: off</button></div>
+      <div class="row">
+        <button type="button" id="react">React</button>
+        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="3155760000">100 years</option></select>
+        <button type="button" id="wait">Wait</button>
+        <button type="button" id="clear">Empty</button>
+      </div>
+      <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
+      <h3>Ingredients</h3>
+      <div id="shelf"></div>
+    </section>
+    <section id="library" hidden>
+      <h2>Elements</h2><div class="scroll"><div id="ptable"></div></div>
+      <h2>Discoveries</h2><div id="things"></div>
+      <h2>Grimoire</h2><div id="grimoire"></div>
+    </section>
+    <section id="hall" hidden>
+      <h2>Trophy shelf</h2><div id="trophies" style="display:flex;flex-direction:column;gap:14px"></div>
+      <h2>Backup</h2>
+      <p>Progress is saved on this device. Keep a backup code in case the phone clears it.</p>
+      <textarea id="code" rows="3" aria-label="Backup code"></textarea>
+      <div class="row"><button type="button" id="backup">Make backup code</button><button type="button" id="restore">Restore from code</button></div>
+      <p id="backupmsg" role="status"></p>
+    </section>
+  </main>
+</div>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+</body></html>

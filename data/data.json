@@ -1,0 +1,661 @@
+{
+ "items": {
+  "u": {
+   "symbol": "u",
+   "name": "Up quark",
+   "q": 0.6666666666666666,
+   "B": 0.3333333333333333,
+   "L": 0,
+   "blurb": "Charge +2/3. Never found alone in nature.",
+   "mass": null,
+   "shelf": null,
+   "element": null
+  },
+  "d": {
+   "symbol": "d",
+   "name": "Down quark",
+   "q": -0.3333333333333333,
+   "B": 0.3333333333333333,
+   "L": 0,
+   "blurb": "Charge \u22121/3. Never found alone in nature.",
+   "mass": null,
+   "shelf": null,
+   "element": null
+  },
+  "e": {
+   "symbol": "e\u207b",
+   "name": "Electron",
+   "q": -1,
+   "B": 0,
+   "L": 1,
+   "blurb": "A light, negatively charged elementary particle.",
+   "mass": 0.51099895,
+   "shelf": null,
+   "element": null
+  },
+  "p": {
+   "symbol": "p",
+   "name": "Proton",
+   "q": 1,
+   "B": 1,
+   "L": 0,
+   "blurb": "Two up quarks and one down. The nucleus of hydrogen.",
+   "mass": 938.27208816,
+   "shelf": "particle",
+   "element": "H"
+  },
+  "n": {
+   "symbol": "n",
+   "name": "Neutron",
+   "q": 0,
+   "B": 1,
+   "L": 0,
+   "blurb": "One up quark and two down. Unstable on its own.",
+   "mass": 939.56542052,
+   "shelf": "particle",
+   "element": null
+  },
+  "d2": {
+   "symbol": "\u00b2H",
+   "name": "Deuteron",
+   "q": 1,
+   "B": 2,
+   "L": 0,
+   "blurb": "Heavy hydrogen nucleus: one proton, one neutron.",
+   "mass": 1875.61294257,
+   "shelf": "nucleus",
+   "element": "H"
+  },
+  "t": {
+   "symbol": "\u00b3H",
+   "name": "Triton",
+   "q": 1,
+   "B": 3,
+   "L": 0,
+   "blurb": "Tritium nucleus: one proton, two neutrons. Radioactive.",
+   "mass": 2808.92113298,
+   "shelf": "nucleus",
+   "element": "H"
+  },
+  "he3": {
+   "symbol": "\u00b3He",
+   "name": "Helium-3",
+   "q": 2,
+   "B": 3,
+   "L": 0,
+   "blurb": "Two protons, one neutron.",
+   "mass": 2808.39160743,
+   "shelf": "nucleus",
+   "element": "He"
+  },
+  "he4": {
+   "symbol": "\u2074He",
+   "name": "Helium-4",
+   "q": 2,
+   "B": 4,
+   "L": 0,
+   "blurb": "The alpha particle. Very tightly bound.",
+   "mass": 3727.3794066,
+   "shelf": "nucleus",
+   "element": "He"
+  },
+  "H": {
+   "symbol": "H",
+   "name": "Hydrogen atom",
+   "q": 0,
+   "B": 1,
+   "L": 1,
+   "blurb": "A proton holding one electron.",
+   "mass": null,
+   "shelf": "atom",
+   "element": "H"
+  },
+  "He": {
+   "symbol": "He",
+   "name": "Helium atom",
+   "q": 0,
+   "B": 4,
+   "L": 2,
+   "blurb": "A noble gas. It bonds with almost nothing.",
+   "mass": null,
+   "shelf": "atom",
+   "element": "He"
+  },
+  "H2": {
+   "symbol": "H\u2082",
+   "name": "Hydrogen gas",
+   "q": 0,
+   "B": 2,
+   "L": 2,
+   "blurb": "Two hydrogen atoms sharing their electrons.",
+   "mass": null,
+   "shelf": "molecule",
+   "element": "H"
+  },
+  "O2": {
+   "symbol": "O\u2082",
+   "name": "Oxygen gas",
+   "q": 0,
+   "B": 32,
+   "L": 16,
+   "blurb": "A gift for now. You will make oxygen in the stars later.",
+   "mass": null,
+   "shelf": "molecule",
+   "element": "O"
+  },
+  "H2O": {
+   "symbol": "H\u2082O",
+   "name": "Water",
+   "q": 0,
+   "B": 18,
+   "L": 10,
+   "blurb": "Two hydrogens bonded to one oxygen.",
+   "mass": null,
+   "shelf": "molecule",
+   "element": null
+  },
+  "gamma": {
+   "symbol": "\u03b3",
+   "name": "Gamma ray",
+   "q": 0,
+   "B": 0,
+   "L": 0,
+   "blurb": "",
+   "mass": null,
+   "shelf": null,
+   "element": null
+  },
+  "ep": {
+   "symbol": "e\u207a",
+   "name": "Positron",
+   "q": 1,
+   "B": 0,
+   "L": -1,
+   "blurb": "",
+   "mass": 0.51099895,
+   "shelf": null,
+   "element": null
+  },
+  "nu": {
+   "symbol": "\u03bd",
+   "name": "Neutrino",
+   "q": 0,
+   "B": 0,
+   "L": 1,
+   "blurb": "",
+   "mass": 0,
+   "shelf": null,
+   "element": null
+  },
+  "anu": {
+   "symbol": "\u03bd\u0304",
+   "name": "Antineutrino",
+   "q": 0,
+   "B": 0,
+   "L": -1,
+   "blurb": "",
+   "mass": 0,
+   "shelf": null,
+   "element": null
+  }
+ },
+ "reactions": [
+  {
+   "id": "proton",
+   "inputs": {
+    "u": 2,
+    "d": 1
+   },
+   "outputs": {
+    "p": 1
+   },
+   "emits": [],
+   "note": "As the early universe cooled below about 2 trillion kelvin, quarks were locked into protons and neutrons.",
+   "source": "Lattice QCD places the transition near 155 MeV (about 1.8\u00d710\u00b9\u00b2 K).",
+   "tmin": 10000000000.0,
+   "tmax": 2000000000000.0,
+   "best": [
+    100000000000.0,
+    1500000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": null,
+   "barrier": false,
+   "kind": "hadron",
+   "half_life": null
+  },
+  {
+   "id": "neutron",
+   "inputs": {
+    "u": 1,
+    "d": 2
+   },
+   "outputs": {
+    "n": 1
+   },
+   "emits": [],
+   "note": "Swap one up quark for a down and you get a neutron, very slightly heavier than a proton.",
+   "source": "Lattice QCD places the transition near 155 MeV (about 1.8\u00d710\u00b9\u00b2 K).",
+   "tmin": 10000000000.0,
+   "tmax": 2000000000000.0,
+   "best": [
+    100000000000.0,
+    1500000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": null,
+   "barrier": false,
+   "kind": "hadron",
+   "half_life": null
+  },
+  {
+   "id": "deuteron",
+   "inputs": {
+    "p": 1,
+    "n": 1
+   },
+   "outputs": {
+    "d2": 1
+   },
+   "emits": [
+    "gamma"
+   ],
+   "note": "A neutron has no charge, so nothing pushes it away. The catch is heat: above about a billion kelvin, light breaks deuterons apart as fast as they form.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": null,
+   "tmax": 1000000000.0,
+   "best": [
+    null,
+    600000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "2.224 MeV",
+   "barrier": false,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "pp",
+   "inputs": {
+    "p": 2
+   },
+   "outputs": {
+    "d2": 1
+   },
+   "emits": [
+    "ep",
+    "nu"
+   ],
+   "note": "The Sun's first step. While the protons touch, one must turn into a neutron through the weak force. That is so rare that an average proton in the Sun waits billions of years.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": 4000000.0,
+   "tmax": 1000000000.0,
+   "best": [
+    10000000.0,
+    300000000.0
+   ],
+   "pmin": 1000000000.0,
+   "spark_below": null,
+   "energy": "0.420 MeV",
+   "barrier": true,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "dp",
+   "inputs": {
+    "d2": 1,
+    "p": 1
+   },
+   "outputs": {
+    "he3": 1
+   },
+   "emits": [
+    "gamma"
+   ],
+   "note": "Deuterium burns easily. Young stars do this before they can fuse ordinary hydrogen.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": 1000000.0,
+   "tmax": 3000000000.0,
+   "best": [
+    5000000.0,
+    1000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "5.493 MeV",
+   "barrier": true,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "dd",
+   "inputs": {
+    "d2": 2
+   },
+   "outputs": {
+    "he3": 1,
+    "n": 1
+   },
+   "emits": [],
+   "note": "Two deuterons make helium-3 and a neutron about half the time. The other half gives tritium and a proton.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": 10000000.0,
+   "tmax": 5000000000.0,
+   "best": [
+    100000000.0,
+    2000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "3.269 MeV",
+   "barrier": true,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "dn",
+   "inputs": {
+    "d2": 1,
+    "n": 1
+   },
+   "outputs": {
+    "t": 1
+   },
+   "emits": [
+    "gamma"
+   ],
+   "note": "A deuteron swallows a neutron and becomes tritium.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": null,
+   "tmax": 3000000000.0,
+   "best": [
+    null,
+    1000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "6.257 MeV",
+   "barrier": false,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "dt",
+   "inputs": {
+    "d2": 1,
+    "t": 1
+   },
+   "outputs": {
+    "he4": 1,
+    "n": 1
+   },
+   "emits": [],
+   "note": "The easiest fusion reaction to run on Earth, and the one most fusion reactors aim for.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": 30000000.0,
+   "tmax": 5000000000.0,
+   "best": [
+    100000000.0,
+    1000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "17.589 MeV",
+   "barrier": true,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "he3he3",
+   "inputs": {
+    "he3": 2
+   },
+   "outputs": {
+    "he4": 1,
+    "p": 2
+   },
+   "emits": [],
+   "note": "One of the ways the Sun finishes making helium. It hands back two protons.",
+   "source": "Masses: CODATA 2018.",
+   "tmin": 10000000.0,
+   "tmax": 5000000000.0,
+   "best": [
+    30000000.0,
+    2000000000.0
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "12.860 MeV",
+   "barrier": true,
+   "kind": "nuclear",
+   "half_life": null
+  },
+  {
+   "id": "hatom",
+   "inputs": {
+    "p": 1,
+    "e": 1
+   },
+   "outputs": {
+    "H": 1
+   },
+   "emits": [
+    "gamma"
+   ],
+   "note": "When the universe was about 380,000 years old it cooled enough for protons to keep electrons, and light could finally travel freely.",
+   "source": "Hydrogen ionisation energy: NIST.",
+   "tmin": null,
+   "tmax": 10000.0,
+   "best": [
+    null,
+    3000
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "13.6 eV",
+   "barrier": false,
+   "kind": "atomic",
+   "half_life": null
+  },
+  {
+   "id": "heatom",
+   "inputs": {
+    "he4": 1,
+    "e": 2
+   },
+   "outputs": {
+    "He": 1
+   },
+   "emits": [
+    "gamma"
+   ],
+   "note": "Helium holds its electrons more tightly than any other element.",
+   "source": "Helium ionisation energies: NIST.",
+   "tmin": null,
+   "tmax": 15000.0,
+   "best": [
+    null,
+    4000
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "79.0 eV",
+   "barrier": false,
+   "kind": "atomic",
+   "half_life": null
+  },
+  {
+   "id": "h2",
+   "inputs": {
+    "H": 2
+   },
+   "outputs": {
+    "H2": 1
+   },
+   "emits": [],
+   "note": "Two atoms need something to carry off the spare energy, such as a third atom or a dust grain. In near-empty space this is very slow.",
+   "source": "H\u2013H bond energy: NIST.",
+   "tmin": null,
+   "tmax": 4000,
+   "best": [
+    null,
+    2000
+   ],
+   "pmin": 0.0001,
+   "spark_below": null,
+   "energy": "436 kJ/mol",
+   "barrier": false,
+   "kind": "chemical",
+   "half_life": null
+  },
+  {
+   "id": "water",
+   "inputs": {
+    "H2": 2,
+    "O2": 1
+   },
+   "outputs": {
+    "H2O": 2
+   },
+   "emits": [],
+   "note": "The mixture can sit quietly for years. A spark starts a chain reaction. Far above 2,500 K, water starts to split again.",
+   "source": "Enthalpy of formation of water vapour: NIST Chemistry WebBook.",
+   "tmin": null,
+   "tmax": 3500,
+   "best": [
+    null,
+    2200
+   ],
+   "pmin": null,
+   "spark_below": 850,
+   "energy": "484 kJ per 2 mol of water vapour",
+   "barrier": false,
+   "kind": "chemical",
+   "half_life": null
+  },
+  {
+   "id": "ndecay",
+   "inputs": {
+    "n": 1
+   },
+   "outputs": {
+    "p": 1
+   },
+   "emits": [
+    "e",
+    "anu"
+   ],
+   "note": "A free neutron turns into a proton, an electron and an antineutrino. Its half-life is about 10 minutes.",
+   "source": "Half-life: NUBASE2020.",
+   "tmin": null,
+   "tmax": null,
+   "best": [
+    null,
+    null
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "0.782 MeV",
+   "barrier": false,
+   "kind": "decay",
+   "half_life": 609.8
+  },
+  {
+   "id": "tdecay",
+   "inputs": {
+    "t": 1
+   },
+   "outputs": {
+    "he3": 1
+   },
+   "emits": [
+    "e",
+    "anu"
+   ],
+   "note": "Tritium decays to helium-3 with a half-life of 12.3 years.",
+   "source": "Half-life: NUBASE2020.",
+   "tmin": null,
+   "tmax": null,
+   "best": [
+    null,
+    null
+   ],
+   "pmin": null,
+   "spark_below": null,
+   "energy": "0.0186 MeV",
+   "barrier": false,
+   "kind": "decay",
+   "half_life": 388789632.0
+  }
+ ],
+ "badges": [
+  {
+   "id": "first_light",
+   "name": "First Light",
+   "how": "Make your first proton.",
+   "fact": "Protons are so stable that no decay has ever been observed."
+  },
+  {
+   "id": "heavy",
+   "name": "Heavy Water, Light Work",
+   "how": "Make a deuteron.",
+   "fact": "Nearly all the deuterium that exists was made in the first few minutes after the Big Bang."
+  },
+  {
+   "id": "gone",
+   "name": "Gone in Minutes",
+   "how": "Watch a lone neutron decay.",
+   "fact": "Neutrons inside stable nuclei do not decay, which is why you are still here."
+  },
+  {
+   "id": "cold",
+   "name": "Cold Shoulder",
+   "how": "Try to fuse nuclei when it is far too cold.",
+   "fact": "Even the Sun's core relies on quantum tunnelling to get past the repulsion."
+  },
+  {
+   "id": "spark",
+   "name": "Just Add Spark",
+   "how": "Make water.",
+   "fact": "Rocket engines burning hydrogen and oxygen exhaust mostly steam."
+  },
+  {
+   "id": "noble",
+   "name": "Keeps to Itself",
+   "how": "Make a helium atom.",
+   "fact": "Helium was spotted in the Sun's spectrum before it was found on Earth."
+  },
+  {
+   "id": "patient",
+   "name": "The Long Wait",
+   "how": "Watch tritium decay.",
+   "secret": true,
+   "fact": "Tritium's steady glow lights some exit signs and watch dials."
+  },
+  {
+   "id": "bronze",
+   "name": "Apprentice",
+   "how": "Discover 4 things.",
+   "tier": 4,
+   "fact": "The shelf is filling."
+  },
+  {
+   "id": "silver",
+   "name": "Journeyman",
+   "how": "Discover 8 things.",
+   "tier": 8,
+   "fact": "Over halfway there."
+  },
+  {
+   "id": "gold",
+   "name": "Master",
+   "how": "Discover all 10 things.",
+   "tier": 10,
+   "fact": "You have filled this chapter's shelf."
+  }
+ ]
+}
