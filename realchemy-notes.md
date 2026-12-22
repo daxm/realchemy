@@ -47,6 +47,7 @@ Failed attempts should explain why nothing happened.
 - Backup code for progress
 - Oxygen and the spark unlock after making hydrogen gas
 - No catalysts yet
+- Added 22 December: search and filters, discovery pop-up, collapsible sections, press-and-hold info, self-emptying crucible
 
 Playable version (private to the Claude account that made it): https://claude.ai/artifact/2f9mreci5fDWsQd5sfF1VX
 
