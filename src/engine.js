@@ -89,6 +89,13 @@ const Engine = (() => {
     return { bench: next, decayed, survived };
   }
 
-  return { react, wait, quality, fmtT };
+  // Does an item match what was typed in a search box? True keeps it on screen.
+  // `item` has name ("Hydrogen gas"), symbol ("H\u2082"), element ("H" or null) and blurb.
+  function matches(item, query) {
+    // TODO(you): decide what a search should find. This placeholder checks the name only.
+    return item.name.toLowerCase().includes(query.trim().toLowerCase());
+  }
+
+  return { react, wait, quality, fmtT, matches };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

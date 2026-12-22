@@ -25,6 +25,10 @@ section{display:flex;flex-direction:column;gap:14px}
 .chip b{font-size:21px}.chip span{font-size:12px;color:var(--soft)}
 .chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--wax)}
 #shelf{display:flex;flex-wrap:wrap;gap:8px}
+.filter{display:flex;flex-wrap:wrap;gap:6px}
+.filter input{flex-basis:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:6px 10px}
+.filter button{font-size:14px;padding:4px 10px}
+.filter button[aria-pressed=true]{background:var(--ink);color:var(--leaf)}
 .dial{display:grid;grid-template-columns:1fr auto;column-gap:8px}
 .dial label{font-family:var(--display)}.dial output{font-variant-numeric:tabular-nums;font-weight:700}
 .dial input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--brass)}
@@ -42,6 +46,7 @@ summary{cursor:pointer;min-height:32px}
 .scroll{overflow-x:auto}
 .cell{border:1px solid var(--brass);text-align:center;padding:2px;opacity:.55}
 .cell.found{opacity:1;background:var(--brass2)}.cell small{display:block;font-size:10px}
+#things>.empty{grid-column:1/-1}
 #things{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .card{border:1px solid var(--brass);border-radius:6px;padding:8px;background:var(--leaf);font-size:14px}
 .card b{font-size:22px}.card.unknown{background:none;border-style:dashed;color:var(--soft)}
@@ -75,11 +80,14 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
       </div>
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
       <h3>Ingredients</h3>
+      <div class="filter" id="shelffilter"></div>
       <div id="shelf"></div>
     </section>
     <section id="library" hidden>
       <h2>Elements</h2><div class="scroll"><div id="ptable"></div></div>
-      <h2>Discoveries</h2><div id="things"></div>
+      <h2>Discoveries</h2>
+      <div class="filter" id="thingsfilter"></div>
+      <div id="things"></div>
       <h2>Grimoire</h2><div id="grimoire"></div>
     </section>
     <section id="hall" hidden>
@@ -187,7 +195,14 @@ const Engine = (() => {
     return { bench: next, decayed, survived };
   }
 
-  return { react, wait, quality, fmtT };
+  // Does an item match what was typed in a search box? True keeps it on screen.
+  // `item` has name ("Hydrogen gas"), symbol ("H\u2082"), element ("H" or null) and blurb.
+  function matches(item, query) {
+    // TODO(you): decide what a search should find. This placeholder checks the name only.
+    return item.name.toLowerCase().includes(query.trim().toLowerCase());
+  }
+
+  return { react, wait, quality, fmtT, matches };
 })();
 if (typeof module !== "undefined") module.exports = Engine;
 
@@ -254,16 +269,52 @@ if (typeof module !== "undefined") module.exports = Engine;
     return b;
   }
 
-  function render() {
-    $("#bench").replaceChildren(...Object.entries(bench).map(([id, n]) =>
-      chip(id, n, () => { if (!--bench[id]) delete bench[id]; render(); }, `Remove one ${DATA.items[id].name}`)));
-    if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
-    $("#shelf").replaceChildren(...shelfIds().map((id) =>
+  // A search box and kind buttons for one list. Each list keeps its own settings.
+  const KINDS = [["", "All"], ["elementary", "Elementary"], ["particle", "Particles"],
+    ["nucleus", "Nuclei"], ["atom", "Atoms"], ["molecule", "Molecules"]];
+  const kindOf = (id) => DATA.items[id].shelf || "elementary";
+  function makeFilter(box, kinds, label, redraw) {
+    const state = { query: "", kind: "" };
+    const input = el("input");
+    input.type = "search";
+    input.placeholder = "Search";
+    input.setAttribute("aria-label", label);
+    input.oninput = () => { state.query = input.value; redraw(); };
+    const buttons = KINDS.filter(([k]) => !k || kinds.includes(k)).map(([kind, text]) => {
+      const b = el("button", null, text);
+      b.type = "button";
+      b.setAttribute("aria-pressed", !kind);
+      b.onclick = () => {
+        state.kind = kind;
+        buttons.forEach((o) => o.setAttribute("aria-pressed", o === b));
+        redraw();
+      };
+      return b;
+    });
+    box.append(input, ...buttons);
+    return (id, known = true) =>
+      (!state.kind || kindOf(id) === state.kind) &&
+      // Searching never reveals something not yet discovered.
+      (!state.query.trim() || (known && Engine.matches(DATA.items[id], state.query)));
+  }
+  const inShelf = makeFilter($("#shelffilter"), KINDS.map(([k]) => k), "Search ingredients", () => renderShelf());
+  const inThings = makeFilter($("#thingsfilter"), DISCOVERABLE.map(kindOf), "Search discoveries", () => renderCollection());
+  const orEmpty = (nodes) => (nodes.length ? nodes : [el("p", "empty", "Nothing matches.")]);
+
+  function renderShelf() {
+    $("#shelf").replaceChildren(...orEmpty(shelfIds().filter((id) => inShelf(id)).map((id) =>
       chip(id, 1, () => {
         const total = Object.values(bench).reduce((a, b) => a + b, 0);
         if (total < 12) bench[id] = (bench[id] || 0) + 1;
         render();
-      }, `Add ${DATA.items[id].name}`)));
+      }, `Add ${DATA.items[id].name}`))));
+  }
+
+  function render() {
+    $("#bench").replaceChildren(...Object.entries(bench).map(([id, n]) =>
+      chip(id, n, () => { if (!--bench[id]) delete bench[id]; render(); }, `Remove one ${DATA.items[id].name}`)));
+    if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
+    renderShelf();
     $("#sparkwrap").hidden = !save.found.includes("H2");
     $("#count").textContent = `${save.badges.length}/${DATA.badges.length}`;
     renderCollection();
@@ -283,13 +334,13 @@ if (typeof module !== "undefined") module.exports = Engine;
       cell.append(el("small", null, z), el("b", null, found ? s : "?"));
       return cell;
     }));
-    $("#things").replaceChildren(...DISCOVERABLE.map((id) => {
+    $("#things").replaceChildren(...orEmpty(DISCOVERABLE.filter((id) => inThings(id, save.found.includes(id))).map((id) => {
       const found = save.found.includes(id);
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
       return card;
-    }));
+    })));
     const notes = DATA.reactions.filter((r) => save.done.includes(r.id));
     $("#grimoire").replaceChildren(...notes.map((r) => {
       const d = el("details");
