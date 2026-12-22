@@ -476,29 +476,66 @@ const Engine = (() => {
   // Level 1 says what kind of thing it is, 2 names the ingredients, 3 adds the conditions.
   const KIND_WORD = { nuclear: "a nuclear reaction", hadron: "a nuclear reaction", atomic: "an atom",
     chemical: "a chemical reaction", mix: "a material" };
-  // Written reactions come first. Once those are used up, the isotope table supplies captures, decays and atoms
-  // among the nuclei the player has met most recently, lightest product first.
+  // How far up the periodic table something sits: a nucleus or atom is its proton count, and a
+  // compound or material is the heaviest element that goes into its easiest recipe.
+  function levelOf(data, id, seen = new Set()) {
+    const it = data.items[id];
+    if (it.nuc) return it.nuc[0];
+    if (it.shelf === "atom") return data.sym.indexOf(id) + 1;
+    if (it.shelf !== "molecule" && it.shelf !== "material") return 0;
+    data.levels = data.levels || {};
+    if (id in data.levels) return data.levels[id];
+    if (seen.has(id)) return Infinity; // a recipe that needs itself does not count
+    seen.add(id);
+    let best = it.gift ? levelOf(data, it.gift, seen) : Infinity;
+    for (const r of data.reactions) {
+      if (r.kind === "decay" || !r.outputs[id]) continue;
+      best = Math.min(best, Math.max(...Object.keys(r.inputs).concat(r.cat || []).map((i) => levelOf(data, i, seen))));
+    }
+    seen.delete(id);
+    if (best < Infinity) data.levels[id] = best;
+    return best;
+  }
+
+  const steadiness = (data, nuc) => { const half = rowOf(data, ...nuc)[3]; return !half ? 0 : half > YEAR ? 1 : 2; };
+
+  const SHELF_RANK = { elementary: 0, particle: 1, nucleus: 2, atom: 3, molecule: 4, material: 5 };
+
+  // Everything new that can be made in one step, lowest first. Written recipes and the isotope table
+  // (captures, decays, atoms) compete on equal terms. Extra isotopes of an element the player has
+  // already met are side quests, so they wait until nothing else is left.
   function hintOptions(data, have, known) {
-    const fresh = (r) => Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
-      && (data.items[o].shelf || nucOf(data, o)));
-    const written = data.reactions.filter((r) => r.kind !== "decay"
+    const isNew = (o) => data.items[o] && !data.items[o].gift && !known.has(o) && (data.items[o].shelf || nucOf(data, o));
+    const fresh = (r) => Object.keys(r.outputs).some(isNew);
+    const options = data.reactions.filter((r) => r.kind !== "decay"
       && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i)) && fresh(r));
-    if (written.length) return written.sort((a, b) => size(a) - size(b));
-    const nuclei = [...have].filter((i) => nucOf(data, i)).slice(-120);
-    const weight = (r) => Object.keys(r.outputs).reduce((a, o) => a + (nucOf(data, o) ? nucOf(data, o)[1] : 0), 0);
-    const out = [];
+
+    // The lightest nuclei matter most; the most recent ones are where the player is working.
+    const all = [...have].filter((i) => nucOf(data, i));
+    const light = [...all].sort((a, b) => nucOf(data, a)[1] - nucOf(data, b)[1]).slice(0, 80);
+    const nuclei = [...new Set([...light, ...all.slice(-80)])];
     nuclei.forEach((a, i) => {
       for (const b of nuclei.slice(i)) {
         const r = capture(data, a, b);
-        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) options.push(r);
       }
-      for (const r of decays(data, a)) if (fresh(r) && (!r.inputs.e || have.has("e"))) out.push(r);
+      for (const r of decays(data, a)) if (fresh(r) && (!r.inputs.e || have.has("e"))) options.push(r);
       if (have.has("e")) {
         const r = atom(data, a);
-        if (r && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+        if (r && !data.handKeys.has(key(r.inputs)) && fresh(r)) options.push(r);
       }
     });
-    return out.sort((a, b) => weight(a) - weight(b));
+
+    const met = new Set([...known].filter((i) => nucOf(data, i)).map((i) => nucOf(data, i)[0]));
+    const written = new Set(data.reactions.flatMap((r) => Object.keys(r.outputs)));
+    const score = (r) => Math.min(...Object.keys(r.outputs).filter(isNew).map((o) => {
+      const it = data.items[o];
+      const side = it.nuc && !written.has(o) && met.has(it.nuc[0]) ? 1 : 0;
+      return side * 1e9 + Math.min(levelOf(data, o), 999) * 1e6 + SHELF_RANK[it.shelf || "elementary"] * 1e4
+        // Within an element: a stable nucleus, then a long-lived one, then the rest; lighter first.
+        + (it.nuc ? steadiness(data, it.nuc) * 3000 + it.nuc[1] * 10 : 0);
+    })) + Math.min(size(r), 9);
+    return options.map((r) => [score(r), r]).sort((x, y) => x[0] - y[0]).map(([s, r]) => Object.assign({ score: s }, r));
   }
 
   // A short, spoiler-free look at what is within reach, for the box that shows when nothing has just happened.
@@ -511,7 +548,9 @@ const Engine = (() => {
       : T < 1e10 ? "wants the heat of an exploding star" : "wants the heat of the newborn universe";
   }
   function nearby(data, have, found) {
-    const options = hintOptions(data, have, new Set(found));
+    const all = hintOptions(data, have, new Set(found));
+    const main = all.filter((r) => r.score < 1e9);
+    const options = main.length ? main : all;
     if (!options.length) return { count: 0, text: "Everything within reach has been made. Try new temperatures, a spark, current or light, or bring in ingredients you have not used together yet." };
     const counts = {};
     for (const r of options) {

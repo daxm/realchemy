@@ -239,3 +239,17 @@ test("nearby describes what is within reach without naming it", () => {
   assert.doesNotMatch(n.text, /Proton/);
   assert.equal(Engine.nearby(DATA, new Set(["u"]), []).count, 0);
 });
+
+test("hints aim for the lowest element not yet reached, ahead of carbon chemistry", () => {
+  const found = ["p", "n", "d2", "t", "he3", "he4", "12C", "H", "He", "C", "H2"];
+  const have = new Set(["u", "d", "e", ...found]);
+  const known = [...found];
+  const made = [];
+  for (let i = 0; i < 6; i++) {
+    const h = Engine.hint(DATA, have, known, 1);
+    const r = Engine.reactionById(DATA, h.id);
+    for (const o of Object.keys(r.outputs)) if (!have.has(o)) { have.add(o); known.push(o); made.push(o); }
+  }
+  assert.ok(made.some((o) => /Li$/.test(o)), made.join());
+  assert.ok(!made.some((o) => ["methane", "CO2", "CO"].includes(o)), made.join());
+});
