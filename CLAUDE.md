@@ -25,7 +25,7 @@ Use git in whatever manner makes the most sense for this project, including comm
 The data now covers the whole chart of nuclides, all 118 elements, about 60 compounds and about 30 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
 
 Open:
-- Two-outcome reactions (deuteron + deuteron gives helium-3 and a neutron, or tritium and a proton) still give only the first. The user chose "show both with the split", which is not built. Decays already pick a branch by the table's percentages.
+- Two-outcome reactions are built for deuteron + deuteron only (a `branches` list on the reaction). Other two-way nuclear reactions could use it too.
 - Superheavy elements (above fermium) are reached by plain two-nucleus captures, which is not how they are made. Real ones need accelerators and boil off neutrons. A future stage could add an accelerator.
 - Conditions on chemistry and materials (temperature windows, pressures) are rounded and written from memory. They have not been checked against sources.
 - Spontaneous fission, isomers, delayed emission and fully-stripped-ion effects are not modelled. Half-lives are for neutral atoms.
