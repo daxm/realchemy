@@ -34,7 +34,13 @@ def delta(data, item_id):
 
 def validate(data):
     items, errors = data["items"], []
+    expanded = []
     for r in data["reactions"]:
+        for b in r.get("branches") or [None]:
+            expanded.append({**r, **b} if b else r)
+        if r.get("branches") and abs(sum(b["share"] for b in r["branches"]) - 1) > 1e-9:
+            errors.append(f"{r['id']}: branch shares do not add to 1")
+    for r in expanded:
         if r["kind"] in ("chemical", "mix") and r["id"] not in ("h2", "water"):
             continue  # balanced atom by atom when generated
         out = dict(r["outputs"])

@@ -35,7 +35,10 @@
   const equation = (r) => {
     const side = (o, extra = []) =>
       [...Object.entries(o).map(([k, n]) => (n > 1 ? `${n} ` : "") + sym(k)), ...extra.map(sym)].join(" + ");
-    return `${side(r.inputs)} \u2192 ${side(r.outputs, r.emits)}`;
+    const arrow = (o, extra) => `${side(r.inputs)} \u2192 ${side(o, extra)}`;
+    return r.branches
+      ? r.branches.map((b) => `${arrow(b.outputs, b.emits)}  (${Math.round(b.share * 100)}%)`).join("\n or ")
+      : arrow(r.outputs, r.emits);
   };
 
   // Dials are logarithmic: the slider holds the exponent.
@@ -68,8 +71,10 @@
 
   // Reactions the player has actually done that produce this item.
   const done = () => save.done.map((id) => Engine.reactionById(DATA, id)).filter(Boolean);
-  const howMade = (id) => done().filter((r) => id in r.outputs);
-  const energyText = (r) => (r.energy ? `Energy released: ${r.energy}. ` : "");
+  const howMade = (id) => done().filter((r) => (r.branches || [r]).some((b) => id in b.outputs));
+  const energyText = (r) => (r.branches
+    ? `Energy released: ${r.branches.map((b) => `${b.energy} (${Math.round(b.share * 100)}%)`).join(" or ")}. `
+    : r.energy ? `Energy released: ${r.energy}. ` : "");
   function explain(id) {
     return howMade(id).flatMap((r) => {
       const d = el("details");
@@ -405,7 +410,9 @@
       bench = out.bench;
       const made = Object.keys(out.reaction.outputs).map((k) => DATA.items[k].name).join(" and ");
       const found = discovering(() => record(out.reaction));
-      report(made, out.reaction.note, { ok: true, reaction: out.reaction, quality: out.quality, news: found.news });
+      const split = out.reaction.chosen
+        ? ` This one can go either way. This time it gave ${made}: ${Math.round(out.reaction.chosen.share * 100)}% of the time it does.` : "";
+      report(made, out.reaction.note + split, { ok: true, reaction: out.reaction, quality: out.quality, news: found.news });
       render();
       found.show();
       return;

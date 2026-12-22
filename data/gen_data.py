@@ -54,11 +54,11 @@ TEXTBOOK = "Standard textbook chemistry. Conditions are rounded for play."
 
 def rx(rid, inputs, outputs, note, source, t=(None, None), best=(None, None),
        pmin=None, spark_below=None, emits=(), energy=None, barrier=False, kind="nuclear",
-       spark=False, elec=False, light=False, cat=()):
+       spark=False, elec=False, light=False, cat=(), branches=()):
     r = dict(id=rid, inputs=inputs, outputs=outputs, emits=list(emits), note=note,
              source=source, tmin=t[0], tmax=t[1], best=list(best), pmin=pmin,
              spark_below=spark_below, energy=energy, barrier=barrier, kind=kind)
-    for k, v in (("spark", spark), ("elec", elec), ("light", light), ("cat", list(cat))):
+    for k, v in (("spark", spark), ("elec", elec), ("light", light), ("cat", list(cat)), ("branches", list(branches))):
         if v:
             r[k] = v
     return r
@@ -84,8 +84,10 @@ REACTIONS = [
        "Deuterium burns easily. Young stars do this before they can fuse ordinary hydrogen.",
        AME, t=(1e6, 3e9), best=(5e6, 1e9), emits=["gamma"], energy="5.493 MeV", barrier=True),
     rx("dd", {"d2": 2}, {"he3": 1, "n": 1},
-       "Two deuterons make helium-3 and a neutron about half the time. The other half gives tritium and a proton.",
-       AME, t=(1e7, 5e9), best=(1e8, 2e9), energy="3.269 MeV", barrier=True),
+       "Two deuterons make helium-3 and a neutron about half the time. The other half gives tritium and a proton. Nothing decides which in advance, so each run is a coin toss.",
+       AME, t=(1e7, 5e9), best=(1e8, 2e9), energy="3.269 MeV", barrier=True,
+       branches=[dict(share=0.5, outputs={"he3": 1, "n": 1}, emits=[], energy="3.269 MeV"),
+                 dict(share=0.5, outputs={"t": 1, "p": 1}, emits=[], energy="4.033 MeV")]),
     rx("dn", {"d2": 1, "n": 1}, {"t": 1},
        "A deuteron swallows a neutron and becomes tritium.",
        AME, t=(None, 3e9), best=(None, 1e9), emits=["gamma"], energy="6.257 MeV"),

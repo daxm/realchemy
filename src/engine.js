@@ -262,13 +262,23 @@ const Engine = (() => {
     return { text: "ReAlchemy doesn't model this combination yet. Try fewer ingredients or another pairing." };
   }
 
-  function react(data, bench, c) {
+  // A reaction with real alternatives lists them as branches. One is chosen by its share.
+  function choose(r, random) {
+    if (!r.branches) return r;
+    let roll = random() * r.branches.reduce((a, b) => a + b.share, 0);
+    const pick = r.branches.find((b) => (roll -= b.share) <= 0) || r.branches[0];
+    return { ...r, ...pick, chosen: pick };
+  }
+
+  function react(data, bench, c, random = Math.random) {
     c = { ...c, bench };
     const written = data.reactions.filter((r) => r.kind !== "decay" && fits(r, bench));
     const candidates = [...written, ...generated(data, bench)].sort((a, b) => size(b) - size(a));
     const ready = candidates.find((r) => !blocker(data, r, c));
-    if (ready)
-      return { ok: true, reaction: ready, bench: apply(ready, bench), quality: quality(ready, c.T) };
+    if (ready) {
+      const r = choose(ready, random);
+      return { ok: true, reaction: r, bench: apply(r, bench), quality: quality(ready, c.T) };
+    }
     if (candidates.length) {
       const b = blocker(data, candidates[0], c);
       return { ok: false, why: b.why, wall: b.wall, barrier: candidates[0].barrier, text: b.text };

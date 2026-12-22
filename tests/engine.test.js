@@ -189,3 +189,17 @@ test("everything in the collection can be reached", () => {
   assert.ok(nuclei.size > 2000);
   assert.ok(have.has("238U") && have.has("197Au") && have.has("12C"));
 });
+
+test("deuteron + deuteron splits between helium-3 + neutron and tritium + proton", () => {
+  const seen = new Set();
+  for (const roll of [0.1, 0.9]) {
+    const out = Engine.react(DATA, { d2: 2 }, { T: 2e8, P: 1 }, () => roll);
+    assert.ok(out.ok);
+    seen.add(Object.keys(out.bench).sort().join());
+    assert.ok(out.reaction.chosen);
+  }
+  assert.deepEqual([...seen].sort(), ["he3,n", "p,t"]);
+  const counts = { a: 0, b: 0 };
+  for (let i = 0; i < 2000; i++) counts[Engine.react(DATA, { d2: 2 }, { T: 2e8, P: 1 }).bench.he3 ? "a" : "b"]++;
+  assert.ok(Math.abs(counts.a - 1000) < 150, JSON.stringify(counts));
+});
