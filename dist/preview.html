@@ -40,7 +40,7 @@ section{display:flex;flex-direction:column;gap:14px}
 .dial input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--brass)}
 .dial small{grid-column:1/-1;color:var(--soft);font-style:italic}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1}#waitrow{margin-top:12px}.hintbtn{margin-top:8px}
-#react{flex-basis:100%;font:700 20px var(--display);color:var(--dark);background:linear-gradient(var(--brass2),var(--copper));min-height:54px;border:2px solid #7a5320;box-shadow:0 0 14px #ffb34744,inset 0 1px 0 #fff7,0 2px 3px #000a;letter-spacing:.05em}
+#actions>#react{flex:1.4;font:700 20px var(--display);color:var(--dark);background:linear-gradient(var(--brass2),var(--copper));min-height:54px;border:2px solid #7a5320;box-shadow:0 0 14px #ffb34744,inset 0 1px 0 #fff7,0 2px 3px #000a;letter-spacing:.05em}
 #result{border-left:2px solid var(--brass);padding-left:12px;min-height:60px}
 #result.ok h2{color:var(--verd)}
 .quality{display:flex;gap:8px;align-items:center;flex-wrap:wrap}meter{width:140px}
@@ -101,8 +101,11 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
       <details class="panel" id="p-bench" open><summary><h3>Crucible</h3><small id="benchsum"></small></summary>
         <div id="bench" aria-label="Crucible. Tap an item to remove it."></div>
-        <div class="row"><button type="button" id="clear">Empty crucible</button></div>
       </details>
+      <div class="row" id="actions">
+        <button type="button" id="clear">Empty crucible</button>
+        <button type="button" id="react">React</button>
+      </div>
       <details class="panel" id="p-shelf" open><summary><h3>Ingredients</h3><small id="shelfsum"></small></summary>
         <div class="filter" id="shelffilter"></div>
         <div id="shelf"></div>
@@ -125,9 +128,6 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
           <button type="button" id="wait">Wait</button>
         </div>
       </details>
-      <div class="row">
-        <button type="button" id="react">React</button>
-      </div>
     </section>
     <section id="library" hidden>
       <h2>Elements</h2><div class="scroll"><div id="ptable"></div></div>
