@@ -1,9 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const Engine = require("../src/engine.js");
-const DATA = require("../data/data.json");
+const DATA = Engine.expand(require("../data/data.json"));
 
-const go = (bench, T, P = 1, spark = false) => Engine.react(DATA, bench, { T, P, spark });
+const go = (bench, T, P = 1, spark = false, extra = {}) => Engine.react(DATA, bench, { T, P, spark, ...extra });
 
 test("quarks make nucleons only in the right heat", () => {
   assert.equal(go({ u: 2, d: 1 }, 5e11).reaction.id, "proton");
@@ -50,4 +50,142 @@ test("sweet spot scores higher than the edge", () => {
   const r = DATA.reactions.find((x) => x.id === "deuteron");
   assert.equal(Engine.quality(r, 1e8), 1);
   assert.ok(Engine.quality(r, 9.9e8) < 0.4);
+});
+
+// ---- Rules worked out from the isotope table ----
+const item = (id) => DATA.items[id];
+const charge = (o) => Object.entries(o).reduce((a, [k, n]) => a + item(k).q * n, 0);
+const baryon = (o) => Object.entries(o).reduce((a, [k, n]) => a + item(k).B * n, 0);
+const lepton = (o) => Object.entries(o).reduce((a, [k, n]) => a + item(k).L * n, 0);
+const whole = (r) => ({ ...r.outputs, ...Object.fromEntries(r.emits.map((e) => [e, 1])) });
+const sum = (a, b) => { const o = { ...a }; for (const [k, n] of Object.entries(b)) o[k] = (o[k] || 0) + n; return o; };
+
+test("every decay of every isotope conserves charge, baryon and lepton number", () => {
+  let n = 0;
+  for (const row of DATA.nuclides) {
+    const id = Engine.nid(DATA, row[0], row[1]);
+    for (const r of Engine.decays(DATA, id)) {
+      const out = {};
+      for (const [k, c] of Object.entries(r.outputs)) out[k] = c;
+      for (const e of r.emits) out[e] = (out[e] || 0) + 1;
+      assert.equal(charge(r.inputs), charge(out), r.id);
+      assert.equal(baryon(r.inputs), baryon(out), r.id);
+      assert.ok(Math.abs(lepton(r.inputs) - lepton(out)) < 1e-9, `${r.id} lepton`);
+      assert.ok(r.Q > 0, r.id);
+      n++;
+    }
+  }
+  assert.ok(n > 3000, `only ${n} decays`);
+});
+
+test("captures conserve charge and baryon number, and release the energy the table says", () => {
+  const stable = DATA.nuclides.filter((r) => !r[3]).map((r) => Engine.nid(DATA, r[0], r[1]));
+  let n = 0;
+  for (const a of stable) for (const b of ["n", "p", "he4", "12C"]) {
+    const r = Engine.capture(DATA, a, b);
+    if (!r) continue;
+    assert.equal(charge(r.inputs), charge(whole(r)), r.id);
+    assert.equal(baryon(r.inputs), baryon(r.outputs), r.id);
+    n++;
+  }
+  assert.ok(n > 300, `only ${n} captures`);
+  assert.equal(Engine.capture(DATA, "n", "56Fe").energy, "7.646 MeV");
+});
+
+test("atoms form from a nucleus and its electrons", () => {
+  assert.equal(go({ "56Fe": 1, e: 26 }, 300).reaction.outputs.Fe, 1);
+  assert.match(go({ "56Fe": 1, e: 5 }, 300).text, /26 electrons/);
+  assert.equal(go({ "56Fe": 1, e: 26 }, 1e6).why, "hot");
+});
+
+test("stars build carbon, and the iron wall is real", () => {
+  assert.equal(go({ he4: 3 }, 2e8, 1e9).reaction.outputs["12C"], 1);
+  assert.equal(go({ he4: 3 }, 2e8, 1).why, "pressure");
+  assert.equal(go({ he4: 1, "12C": 1 }, 3e8).reaction.outputs["16O"], 1);
+  assert.equal(go({ "56Fe": 2 }, 5e10).why, "endo");
+  assert.equal(go({ "56Fe": 2 }, 5e10).wall, true);
+  assert.equal(go({ he4: 2 }, 5e8).wall, false);
+  assert.equal(go({ "56Fe": 1, n: 1 }, 300).reaction.outputs["57Fe"], 1);
+});
+
+test("a pair with no bound result is explained", () => {
+  assert.match(go({ he4: 1, p: 1 }, 1e9).text, /3 protons and 2 neutrons/);
+});
+
+test("isotopes decay by the mode and share the table gives", () => {
+  assert.deepEqual(Engine.wait(DATA, { "14C": 1 }, 5730 * 31556926, () => 0.1).bench, { "14N": 1 });
+  assert.deepEqual(Engine.wait(DATA, { "238U": 1 }, 4.468e9 * 31556926, () => 0.1).bench, { "234Th": 1, he4: 1 });
+  assert.deepEqual(Engine.wait(DATA, { "56Fe": 1 }, 1e30).bench, { "56Fe": 1 });
+  // Electron capture needs an electron on the bench.
+  assert.deepEqual(Engine.wait(DATA, { "7Be": 1 }, 1e9, () => 0.1).bench, { "7Be": 1 });
+  assert.deepEqual(Engine.wait(DATA, { "7Be": 1, e: 1 }, 1e9, () => 0.1).bench, { "7Li": 1 });
+});
+
+test("search finds names, symbols and elements", () => {
+  const m = (id, q) => Engine.matches(item(id), q);
+  assert.ok(m("56Fe", "iron") && m("56Fe", "fe") && m("56Fe", "56fe") && !m("56Fe", "gold"));
+  assert.ok(m("H2O", "water") && m("H2O", "h2o"));
+});
+
+test("chemistry needs its catalysts, current and light", () => {
+  const c = (id) => DATA.hand[id];
+  assert.equal(go({ N2: 1, H2: 3 }, 750, 100).why, "catalyst");
+  assert.deepEqual(go({ N2: 1, H2: 3, Fe: 1 }, 750, 100).bench, { NH3: 2, Fe: 1 });
+  assert.equal(go({ Al2O3: 2 }, 1300).why, "elec");
+  assert.deepEqual(go({ Al2O3: 2 }, 1300, 1, false, { elec: true }).bench, { Al: 4, O2: 3 });
+  assert.equal(go({ CO2: 6, H2O: 6, chlorophyll: 1 }, 295).why, "light");
+  assert.equal(go({ C: 1, O2: 1 }, 300).why, "spark");
+  assert.deepEqual(go({ C: 1, O2: 1 }, 300, 1, true).bench, { CO2: 1 });
+  assert.ok(c("mk|NH3"));
+});
+
+test("old saves still find their reactions", () => {
+  assert.equal(Engine.reactionById(DATA, "ndecay").id, "decay|n|B-");
+  assert.equal(Engine.reactionById(DATA, "tdecay").id, "decay|t|B-");
+  assert.equal(Engine.reactionById(DATA, "deuteron").id, "deuteron");
+  assert.equal(Engine.reactionById(DATA, "nonsense|x|y"), null);
+});
+
+// Walk outward from quarks, ignoring temperatures, to see what a player could ever make.
+test("everything in the collection can be reached", () => {
+  const have = new Set(["u", "d", "e"]);
+  const nuclei = new Set();      // Z*1000+A
+  const pairs = [];
+  let done = 0;
+  const addNucleus = (id) => {
+    const [Z, A] = item(id).nuc;
+    const k = Z * 1000 + A;
+    if (nuclei.has(k)) return;
+    nuclei.add(k);
+    for (const other of nuclei) pairs.push([other, k]);
+  };
+  const keyToId = (k) => Engine.nid(DATA, Math.floor(k / 1000), k % 1000);
+  const give = (id) => { if (have.has(id)) return false; have.add(id); if (item(id).nuc) addNucleus(id); return true; };
+  const hands = DATA.reactions.filter((r) => r.kind !== "decay");
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const r of hands) {
+      if (!Object.keys(r.inputs).every((i) => have.has(i)) || (r.cat || []).some((i) => !have.has(i))) continue;
+      for (const o of Object.keys(r.outputs)) changed = give(o) || changed;
+    }
+    for (const g of Object.keys(DATA.items)) if (item(g).gift && have.has(item(g).gift)) changed = give(g) || changed;
+    for (; done < pairs.length; done++) {
+      const [ka, kb] = pairs[done];
+      const [a, b] = [keyToId(ka), keyToId(kb)];
+      const r = Engine.capture(DATA, a, b);
+      if (r && !r.endo) for (const o of Object.keys(r.outputs)) changed = give(o) || changed;
+    }
+    for (const k of [...nuclei]) {
+      for (const d of Engine.decays(DATA, keyToId(k))) for (const o of Object.keys(d.outputs)) changed = give(o) || changed;
+      const r = Engine.atom(DATA, keyToId(k));
+      if (r) changed = give(Object.keys(r.outputs)[0]) || changed;
+    }
+  }
+  const curated = Object.keys(DATA.items).filter((k) => item(k).shelf && !item(k).nuc && !item(k).gift);
+  const missing = curated.filter((k) => !have.has(k));
+  const gone = DATA.sym.filter((s) => !have.has(s));
+  console.log(`reachable: ${nuclei.size} of ${DATA.nuclides.length} nuclei; missing elements: ${gone.join(" ")}; missing items: ${missing.join(" ")}`);
+  assert.deepEqual(missing.filter((k) => !gone.includes(k)), []);
+  assert.ok(nuclei.size > 2000);
+  assert.ok(have.has("238U") && have.has("197Au") && have.has("12C"));
 });

@@ -23,12 +23,15 @@ button,select{min-height:44px;border:1px solid var(--brass);border-radius:6px;ba
 :focus-visible{outline:3px solid var(--verd);outline-offset:2px}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 nav button{font-family:var(--display);font-size:14px}
-nav button[aria-pressed=true],#spark[aria-pressed=true]{background:var(--ink);color:var(--leaf)}
+nav button[aria-pressed=true],#sparkwrap button[aria-pressed=true],#sandbox[aria-pressed=true]{background:var(--ink);color:var(--leaf)}
 section{display:flex;flex-direction:column;gap:14px}
 #bench{min-height:120px;border:4px solid var(--brass);border-radius:12px 12px 60px 60px;background:var(--leaf);box-shadow:inset 0 -18px 30px #9a732640;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center;padding:12px}
 .chip{display:flex;flex-direction:column;align-items:center;min-width:76px;line-height:1.15;border-radius:30px}
 .chip b{font-size:21px}.chip span{font-size:12px;color:var(--soft)}
-.chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--wax)}
+.chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--wax)}.chip.material{border-color:var(--soft);border-style:dashed}
+.more{width:100%}
+#amountrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}#amountrow select{min-height:36px;padding:2px 8px}
+#sparkwrap button{font-size:15px}
 #shelf{display:flex;flex-wrap:wrap;gap:8px}
 .filter{display:flex;flex-wrap:wrap;gap:6px}
 .filter input{flex-basis:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:6px 10px}
@@ -47,7 +50,7 @@ section{display:flex;flex-direction:column;gap:14px}
 .src{font-size:14px;color:var(--soft)}.eq{font-size:20px}
 summary{cursor:pointer;min-height:32px}
 .empty{color:var(--soft);font-style:italic;text-align:center}
-#ptable{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));gap:2px}
+#ptable{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));grid-template-rows:repeat(7,auto) 10px repeat(2,auto);gap:2px}
 .scroll{overflow-x:auto}
 .cell{border:1px solid var(--brass);text-align:center;padding:2px;opacity:.55}
 .cell.found{opacity:1;background:var(--brass2)}.cell small{display:block;font-size:10px}
@@ -103,24 +106,31 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
       <details class="panel" id="p-shelf" open><summary><h3>Ingredients</h3><small id="shelfsum"></small></summary>
         <div class="filter" id="shelffilter"></div>
         <div id="shelf"></div>
-        <p class="hint">Tap to add. Press and hold to learn about it.</p>
+        <div id="amountrow"><label for="amount">Each tap adds</label>
+          <select id="amount"><option>1</option><option>5</option><option>10</option><option>26</option><option>50</option></select></div>
+        <p class="hint">Tap to add. Press and hold to learn about it. Search finds names, symbols and elements.</p>
       </details>
       <details class="panel" id="p-cond" open><summary><h3>Conditions</h3><small id="condsum"></small></summary>
         <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
           <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
         <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
           <input type="range" id="press" min="-10" max="12" step="0.25" value="0"><small id="pnote"></small></div>
-        <div class="row" id="sparkwrap" hidden><button type="button" id="spark" aria-pressed="false">Spark: off</button></div>
+        <div class="row" id="sparkwrap" hidden>
+          <button type="button" id="spark" aria-pressed="false">Spark: off</button>
+          <button type="button" id="elec" aria-pressed="false">Current: off</button>
+          <button type="button" id="light" aria-pressed="false">Light: off</button>
+        </div>
       </details>
       <div class="row">
         <button type="button" id="react">React</button>
-        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="3155760000">100 years</option></select>
+        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option><option value="31556926">1 year</option><option value="3155692600">100 years</option><option value="3.1556926e13">1 million years</option><option value="3.1556926e16">1 billion years</option></select>
         <button type="button" id="wait">Wait</button>
       </div>
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
     </section>
     <section id="library" hidden>
       <h2>Elements</h2><div class="scroll"><div id="ptable"></div></div>
+      <p class="hint" id="isocount"></p>
       <h2>Discoveries</h2>
       <div class="filter" id="thingsfilter"></div>
       <div id="things"></div>
@@ -128,6 +138,9 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
     </section>
     <section id="hall" hidden>
       <h2>Trophy shelf</h2><div id="trophies" style="display:flex;flex-direction:column;gap:14px"></div>
+      <h2>Sandbox</h2>
+      <p>Switch this on to have every ingredient on the shelf from the start: all the elements, every isotope, compounds and materials. Your discoveries and seals still count, so it is best saved for exploring after you have played through once.</p>
+      <div class="row"><button type="button" id="sandbox" aria-pressed="false">Sandbox: off</button></div>
       <h2>Backup</h2>
       <p>Progress is saved on this device. Keep a backup code in case the phone clears it.</p>
       <textarea id="code" rows="3" aria-label="Backup code"></textarea>

@@ -8,19 +8,31 @@ Use git in whatever manner makes the most sense for this project, including comm
 
 ## Working on the code
 
-- Edit items, reactions and badges in `data/gen_data.py`. `data/data.json` and `dist/` are generated.
-- After changing `data/` or `src/`, run `python3 tools/build.py`, then `node --test tests/engine.test.js`.
+- Where the content lives (all under `data/`, `data.json` and `dist/` are generated):
+  - `gen_data.py`: hand-written particles, nuclear steps (proton, deuteron, pp chain, triple-alpha) and badges
+  - `elements.py`: the 118 elements with a fact each
+  - `chemistry.py`: compounds as balanced equations with conditions (balance is checked when generating)
+  - `materials.py`: alloys, minerals, glass, cement and other mixtures, plus the living helpers (yeast, enzymes, leaf)
+  - `nuclides.py` and `source/`: the isotope table, read from the unchanged IAEA files (AME2020, NUBASE2020)
+- Nuclear reactions are NOT stored. `src/engine.js` works out captures, decays and atom formation at run time from the isotope table (about 3,400 nuclei). Item ids for isotopes look like `56Fe`; six old ids (`p`, `n`, `d2`, `t`, `he3`, `he4`) are kept.
+- Content rule: no poisons, toxic gases or explosives in the recipe lists. An earlier draft had them and was stopped by a safety check.
+- After changing `data/` or `src/`, run `python3 tools/build.py`, then `node --test tests/engine.test.js` (about 10 seconds, it includes a walk from quarks that proves everything can be reached).
 - Commit the rebuilt `dist/` with the source change.
-- `node tests/play.js <screenshot-folder>` plays the built app in a phone-sized browser (needs Playwright).
+- `node tests/play.js <screenshot-folder>` and `node tests/play-sandbox.js <screenshot-folder>` play the built app in a phone-sized browser (need Playwright).
 
 ## Where things stand (22 December 2026)
 
-Done since the first slice: search and type filters, a new-discovery pop-up that flies into Ingredients, collapsible bench sections, press-and-hold item info, and an Empty crucible button (the crucible also empties after a discovery).
+The data now covers the whole chart of nuclides, all 118 elements, about 60 compounds and about 30 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
 
 Open:
-- `matches()` in `src/engine.js` is a placeholder that searches names only. The user was offered the choice of what search should find.
-- On an iPhone-width screen the Molecules filter button wraps onto its own line.
+- Two-outcome reactions (deuteron + deuteron gives helium-3 and a neutron, or tritium and a proton) still give only the first. The user chose "show both with the split", which is not built. Decays already pick a branch by the table's percentages.
+- Superheavy elements (above fermium) are reached by plain two-nucleus captures, which is not how they are made. Real ones need accelerators and boil off neutrons. A future stage could add an accelerator.
+- Conditions on chemistry and materials (temperature windows, pressures) are rounded and written from memory. They have not been checked against sources.
+- Spontaneous fission, isomers, delayed emission and fully-stripped-ion effects are not modelled. Half-lives are for neutral atoms.
+- `Engine.matches()` now searches name, symbol, element symbol and element name. The user was never asked, so they may want to change it.
+- On an iPhone-width screen the Molecules and Materials filter buttons wrap onto a second line.
 - Press-and-hold has only been tested with a simulated mouse.
+- Nothing yet guides a new player toward a recipe. Hints would help now that there are thousands of items.
 
 ## Running it
 

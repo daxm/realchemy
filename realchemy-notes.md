@@ -31,11 +31,11 @@ Failed attempts should explain why nothing happened.
 4. Molecules: hydrogen, water, ammonia, methane, salt
 5. Minerals, polymers, amino acids
 
-## Badge ideas not yet built
+## Badges
 
-- Stardust: make carbon
-- The Iron Wall: find where fusion stops releasing energy
-- Bread from Air: make ammonia with a high yield
+Built since the first slice: Stardust (carbon-12), The Iron Wall, Midas Touch (gold-197), Heavy Metal (uranium-238), Bread from Air (ammonia), and tiers up to 1,000 discoveries.
+
+Not yet built:
 - Collision Course: make gold in a neutron star merger
 - Mastery badges for near-best yields
 
@@ -48,6 +48,8 @@ Failed attempts should explain why nothing happened.
 - Oxygen and the spark unlock after making hydrogen gas
 - No catalysts yet
 - Added 22 December: search and filters, discovery pop-up, collapsible sections, press-and-hold info, self-emptying crucible
+- Added 22 December (second batch): the full data build-out. 118 elements, all 3,439 nuclei from NUBASE2020 with real masses, half-lives and decay modes, captures and decays worked out by the engine, atoms from nuclei and electrons, about 60 compounds and 30 materials, catalysts, current and light switches, a full periodic table, paged lists, and a Sandbox switch
+- The recipe lists leave out poisons, toxic gases and explosives on purpose
 
 Playable version (private to the Claude account that made it): https://claude.ai/artifact/2f9mreci5fDWsQd5sfF1VX
 
@@ -65,7 +67,9 @@ Session: https://claude.ai/code/session_0151bK8epUnEdWpvLf1SjgSi
 
 | Path | Contents |
 |---|---|
-| `data/gen_data.py` | Items, reactions and badges (edit here) |
+| `data/gen_data.py` | Hand-written particles, nuclear steps and badges (edit here) |
+| `data/elements.py`, `chemistry.py`, `materials.py` | Elements, compounds and materials (edit here) |
+| `data/nuclides.py`, `data/source/` | Isotope table parser and the IAEA source files |
 | `src/` | Game rules, screen and icons |
 | `tools/build.py` | Checks the data and builds the app |
 | `tests/` | Rule tests and a simulated phone play-through |

@@ -1,5 +1,5 @@
 (() => {
-  const DATA = window.REALCHEMY_DATA;
+  const DATA = Engine.expand(window.REALCHEMY_DATA);
   const $ = (s) => document.querySelector(s);
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -9,20 +9,28 @@
   };
   const KEY = "realchemy-save-v1";
   const STARTERS = ["u", "d", "e"];
-  const DISCOVERABLE = Object.keys(DATA.items).filter((k) => DATA.items[k].shelf && k !== "O2");
+  const DISCOVERABLE = Object.keys(DATA.items).filter((k) => DATA.items[k].shelf && !DATA.items[k].gift);
+  const DISC = new Set(DISCOVERABLE);
+  const GIFTS = Object.keys(DATA.items).filter((k) => DATA.items[k].gift);
+  const isNucleus = (id) => !!DATA.items[id].nuc;
+  const NUCLEI = DISCOVERABLE.filter(isNucleus).length;
 
-  const fresh = () => ({ found: [], badges: [], done: [] });
+  const fresh = () => ({ found: [], badges: [], done: [], sandbox: false });
+  // Older saves used other names for two decays.
+  const ALIAS = { ndecay: "decay|n|B-", tdecay: "decay|t|B-" };
   const clean = (s) => ({
-    found: (s.found || []).filter((k) => DISCOVERABLE.includes(k)),
+    found: (s.found || []).filter((k) => DISC.has(k)),
     badges: (s.badges || []).filter((k) => DATA.badges.some((b) => b.id === k)),
-    done: (s.done || []).filter((k) => DATA.reactions.some((r) => r.id === k)),
+    done: [...new Set((s.done || []).map((k) => ALIAS[k] || k))].filter((k) => Engine.reactionById(DATA, k)),
+    sandbox: !!s.sandbox,
   });
   let save = fresh();
   try { save = clean(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
 
   let bench = {};
-  let spark = false;
+  const TOGGLES = { spark: "Spark", elec: "Current", light: "Light" };
+  const on = { spark: false, elec: false, light: false };
   const sym = (id) => DATA.items[id].symbol;
   const equation = (r) => {
     const side = (o, extra = []) =>
@@ -50,18 +58,23 @@
   }
   // Keeps the settings readable while the section is folded away.
   function condSummary() {
-    $("#condsum").textContent = `${Engine.fmtT(T())}, ${fmtP(P())}${spark ? ", spark" : ""}`;
+    const lit = Object.keys(TOGGLES).filter((k) => on[k]).map((k) => TOGGLES[k].toLowerCase());
+    $("#condsum").textContent = [Engine.fmtT(T()), fmtP(P()), ...lit].join(", ");
   }
 
-  const shelfIds = () => [...STARTERS, ...save.found, ...(save.found.includes("H2") ? ["O2"] : [])];
+  const shelfIds = () => save.sandbox
+    ? [...STARTERS, ...DISCOVERABLE, ...GIFTS]
+    : [...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift))];
 
   // Reactions the player has actually done that produce this item.
-  const howMade = (id) => DATA.reactions.filter((r) => save.done.includes(r.id) && id in r.outputs);
+  const done = () => save.done.map((id) => Engine.reactionById(DATA, id)).filter(Boolean);
+  const howMade = (id) => done().filter((r) => id in r.outputs);
+  const energyText = (r) => (r.energy ? `Energy released: ${r.energy}. ` : "");
   function explain(id) {
     return howMade(id).flatMap((r) => {
       const d = el("details");
       d.append(el("summary", null, "Equation and source"), el("p", "eq", equation(r)),
-        el("p", "src", `Energy released: ${r.energy || "locked into new particles"}. ${r.source}`));
+        el("p", "src", `${energyText(r)}${r.source}`));
       return [el("p", null, r.note), d];
     });
   }
@@ -106,21 +119,23 @@
 
   // A search box and kind buttons for one list. Each list keeps its own settings.
   const KINDS = [["", "All"], ["elementary", "Elementary"], ["particle", "Particles"],
-    ["nucleus", "Nuclei"], ["atom", "Atoms"], ["molecule", "Molecules"]];
+    ["nucleus", "Nuclei"], ["atom", "Atoms"], ["molecule", "Molecules"], ["material", "Materials"]];
   const kindOf = (id) => DATA.items[id].shelf || "elementary";
+  const PAGE = 120;
   function makeFilter(box, kinds, label, redraw) {
-    const state = { query: "", kind: "" };
+    const state = { query: "", kind: "", limit: PAGE };
     const input = el("input");
     input.type = "search";
     input.placeholder = "Search";
     input.setAttribute("aria-label", label);
-    input.oninput = () => { state.query = input.value; redraw(); };
+    input.oninput = () => { state.query = input.value; state.limit = PAGE; redraw(); };
     const buttons = KINDS.filter(([k]) => !k || kinds.includes(k)).map(([kind, text]) => {
       const b = el("button", null, text);
       b.type = "button";
       b.setAttribute("aria-pressed", !kind);
       b.onclick = () => {
         state.kind = kind;
+        state.limit = PAGE;
         buttons.forEach((o) => o.setAttribute("aria-pressed", o === b));
         redraw();
       };
@@ -131,26 +146,40 @@
       (!state.kind || kindOf(id) === state.kind) &&
       // Searching never reveals something not yet discovered.
       (!state.query.trim() || (known && Engine.matches(DATA.items[id], state.query)));
+    matcher.state = state;
     matcher.reset = () => { input.value = state.query = ""; buttons[0].onclick(); };
     return matcher;
   }
   const inShelf = makeFilter($("#shelffilter"), KINDS.map(([k]) => k), "Search ingredients", () => renderShelf());
   const inThings = makeFilter($("#thingsfilter"), DISCOVERABLE.map(kindOf), "Search discoveries", () => renderCollection());
   const orEmpty = (nodes) => (nodes.length ? nodes : [el("p", "empty", "Nothing matches.")]);
+  // Long lists show a page at a time.
+  function paged(ids, filter, redraw, make) {
+    const shown = ids.slice(0, filter.state.limit);
+    const nodes = shown.map(make);
+    if (ids.length > shown.length) {
+      const more = el("button", "more", `Show more (${shown.length} of ${ids.length})`);
+      more.type = "button";
+      more.onclick = () => { filter.state.limit += PAGE; redraw(); };
+      nodes.push(more);
+    }
+    return orEmpty(nodes);
+  }
 
   // New items stay invisible on the shelf until their flight lands.
   const arriving = new Set();
   function renderShelf() {
-    $("#shelf").replaceChildren(...orEmpty(shelfIds().filter((id) => inShelf(id)).map((id) => {
+    $("#shelf").replaceChildren(...paged(shelfIds().filter((id) => inShelf(id)), inShelf, renderShelf, (id) => {
       const c = chip(id, 1, () => {
         const total = Object.values(bench).reduce((a, b) => a + b, 0);
-        if (total < 12) bench[id] = (bench[id] || 0) + 1;
+        const n = Math.min(+$("#amount").value, 500 - total);
+        if (n > 0) bench[id] = (bench[id] || 0) + n;
         render();
       }, `Add ${DATA.items[id].name}`);
       c.setAttribute("data-id", id);
       if (arriving.has(id)) c.classList.add("arriving");
       return c;
-    })));
+    }));
   }
 
   // One pop-up per discovery; closing it sends the item down to the shelf.
@@ -216,9 +245,9 @@
 
   // Run something that may discover items, then celebrate whatever is new.
   function discovering(action) {
-    const before = new Set(shelfIds());
+    const before = new Set(save.found);
     const news = action();
-    const fresh = shelfIds().filter((k) => !before.has(k) && save.found.includes(k));
+    const fresh = save.found.filter((k) => !before.has(k));
     if (fresh.length) {
       bench = {}; // A discovery leaves a clean crucible for the next experiment.
       fresh.forEach((k) => arriving.add(k));
@@ -235,40 +264,72 @@
     $("#shelfsum").textContent = `${shelfIds().length} available`;
     if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
     renderShelf();
-    $("#sparkwrap").hidden = !save.found.includes("H2");
+    $("#sparkwrap").hidden = !save.found.includes("H2") && !save.sandbox;
+    $("#sandbox").setAttribute("aria-pressed", save.sandbox);
+    $("#sandbox").textContent = save.sandbox ? "Sandbox: on" : "Sandbox: off";
     $("#count").textContent = `${save.badges.length}/${DATA.badges.length}`;
     renderCollection();
     renderTrophies();
   }
 
   function renderCollection() {
-    const has = (sym_) => save.found.some((k) => DATA.items[k].element === sym_);
-    const elements = [["H", "Hydrogen", 1, 1], ["He", "Helium", 2, 18], ["Li", "", 3, 1], ["Be", "", 4, 2], ["B", "", 5, 13],
-      ["C", "", 6, 14], ["N", "", 7, 15], ["O", "Oxygen", 8, 16], ["F", "", 9, 17], ["Ne", "", 10, 18]];
-    $("#ptable").replaceChildren(...elements.map(([s, name, z, col]) => {
-      const found = has(s);
+    const seen = new Set(save.found.map((k) => DATA.items[k].element).filter(Boolean));
+    $("#ptable").replaceChildren(...DATA.elements.map(([s, name], i) => {
+      const [row, col] = tablePlace(i + 1);
+      const found = seen.has(s);
       const cell = el("div", "cell" + (found ? " found" : ""));
       cell.style.gridColumn = col;
-      cell.style.gridRow = z <= 2 ? 1 : 2;
+      cell.style.gridRow = row;
       cell.title = found ? name : "Not yet discovered";
-      cell.append(el("small", null, z), el("b", null, found ? s : "?"));
+      cell.append(el("small", null, i + 1), el("b", null, found ? s : "?"));
       return cell;
     }));
-    $("#things").replaceChildren(...orEmpty(DISCOVERABLE.filter((id) => inThings(id, save.found.includes(id))).map((id) => {
-      const found = save.found.includes(id);
+    const found_ = new Set(save.found);
+    const nucleiFound = save.found.filter(isNucleus).length;
+    $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${nucleiFound} of ${NUCLEI}. Unfound nuclei stay hidden.`;
+    // Undiscovered isotopes would be thousands of blanks, so only the ones you have found are listed.
+    const listed = DISCOVERABLE.filter((id) => (found_.has(id) || !isNucleus(id)) && inThings(id, found_.has(id)));
+    $("#things").replaceChildren(...paged(listed, inThings, renderCollection, (id) => {
+      const found = found_.has(id);
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
       return card;
-    })));
-    const notes = DATA.reactions.filter((r) => save.done.includes(r.id));
+    }));
+    const notes = done().reverse().slice(0, grimoireLimit);
     $("#grimoire").replaceChildren(...notes.map((r) => {
       const d = el("details");
       d.append(el("summary", null, equation(r)), el("p", null, r.note),
-        el("p", "src", `Energy released: ${r.energy || "locked into new particles"}. ${r.source}`));
+        el("p", "src", `${energyText(r)}${r.source}`));
       return d;
     }));
     if (!notes.length) $("#grimoire").append(el("p", "empty", "Reactions you discover are written here."));
+    if (save.done.length > notes.length) {
+      const more = el("button", "more", `Show more (${notes.length} of ${save.done.length})`);
+      more.type = "button";
+      more.onclick = () => { grimoireLimit += PAGE; renderCollection(); };
+      $("#grimoire").append(more);
+    }
+  }
+  let grimoireLimit = PAGE;
+
+  // Where each element sits in the long-form periodic table: [row, column].
+  // Lanthanides and actinides go in two rows underneath, after a small gap.
+  function tablePlace(z) {
+    if (z === 1) return [1, 1];
+    if (z === 2) return [1, 18];
+    if (z <= 4) return [2, z - 2];
+    if (z <= 10) return [2, z + 8];
+    if (z <= 12) return [3, z - 10];
+    if (z <= 18) return [3, z];
+    if (z <= 36) return [4, z - 18];
+    if (z <= 54) return [5, z - 36];
+    if (z <= 56) return [6, z - 54];
+    if (z <= 71) return [9, z - 54];
+    if (z <= 86) return [6, z - 68];
+    if (z <= 88) return [7, z - 86];
+    if (z <= 103) return [10, z - 86];
+    return [7, z - 100];
   }
 
   function renderTrophies() {
@@ -301,17 +362,16 @@
     if (reaction) {
       if (!save.done.includes(reaction.id)) save.done.push(reaction.id);
       for (const id of Object.keys(reaction.outputs)) {
-        if (DISCOVERABLE.includes(id) && !save.found.includes(id)) {
+        if (DISC.has(id) && !save.found.includes(id)) {
           save.found.push(id);
           news.push(`Discovered: ${DATA.items[id].name}`);
-          if (id === "H2") news.push("Unlocked: the spark, and a flask of oxygen");
+          if (id === "H2") news.push("Unlocked: the spark, current and light switches, and a flask of oxygen");
+          const gifts = GIFTS.filter((g) => DATA.items[g].gift === id && id !== "H2");
+          if (gifts.length) news.push(`Unlocked: ${gifts.map((g) => DATA.items[g].name).join(" and ")}`);
         }
       }
     }
-    if (save.found.includes("p")) earn("first_light");
-    if (save.found.includes("d2")) earn("heavy");
-    if (save.found.includes("H2O")) earn("spark");
-    if (save.found.includes("He")) earn("noble");
+    DATA.badges.filter((b) => b.item && save.found.includes(b.item)).forEach((b) => earn(b.id));
     DATA.badges.filter((b) => b.tier && save.found.length >= b.tier).forEach((b) => earn(b.id));
     extra.forEach(earn);
     persist();
@@ -332,14 +392,15 @@
     if (reaction) {
       const d = el("details");
       d.append(el("summary", null, "Equation and source"), el("p", "eq", equation(reaction)),
-        el("p", "src", `Energy released: ${reaction.energy || "locked into new particles"}. ${reaction.source}`));
+        el("p", "src", `${energyText(reaction)}${reaction.source}`));
       box.append(d);
     }
     news.forEach((n) => box.append(el("p", "news", n)));
   }
 
   $("#react").onclick = () => {
-    const out = Engine.react(DATA, bench, { T: T(), P: P(), spark: spark && !$("#sparkwrap").hidden });
+    const live = !$("#sparkwrap").hidden;
+    const out = Engine.react(DATA, bench, { T: T(), P: P(), spark: on.spark && live, elec: on.elec && live, light: on.light && live });
     if (out.ok) {
       bench = out.bench;
       const made = Object.keys(out.reaction.outputs).map((k) => DATA.items[k].name).join(" and ");
@@ -350,18 +411,19 @@
       return;
     } else {
       const cold = out.why === "cold" && out.barrier && T() < 1e5;
-      report("Nothing happens", out.text, { news: record(null, cold ? ["cold"] : []) });
+      report("Nothing happens", out.text, { news: record(null, [...(cold ? ["cold"] : []), ...(out.wall ? ["iron_wall"] : [])]) });
     }
     render();
   };
 
+  const BADGE_FOR_DECAY = { "decay|n|B-": ["gone"], "decay|t|B-": ["patient"] };
   $("#wait").onclick = () => {
     const seconds = +$("#span").value;
     const out = Engine.wait(DATA, bench, seconds);
     bench = out.bench;
     if (out.decayed.length) {
       const found = discovering(() =>
-        out.decayed.flatMap((r) => record(r, [r.id === "ndecay" ? "gone" : "patient"])));
+        out.decayed.flatMap((r) => record(r, BADGE_FOR_DECAY[r.id] || [])));
       const r = out.decayed[0];
       report("Something decayed", r.note, { ok: true, reaction: r, news: found.news });
       render();
@@ -377,12 +439,15 @@
   };
 
   $("#clear").onclick = () => { bench = {}; render(); };
-  $("#spark").onclick = () => {
-    spark = !spark;
-    $("#spark").setAttribute("aria-pressed", spark);
-    $("#spark").textContent = spark ? "Spark: on" : "Spark: off";
-    condSummary();
-  };
+  for (const k of Object.keys(TOGGLES)) {
+    $(`#${k}`).onclick = () => {
+      on[k] = !on[k];
+      $(`#${k}`).setAttribute("aria-pressed", on[k]);
+      $(`#${k}`).textContent = `${TOGGLES[k]}: ${on[k] ? "on" : "off"}`;
+      condSummary();
+    };
+  }
+  $("#sandbox").onclick = () => { save.sandbox = !save.sandbox; persist(); render(); };
   $("#temp").oninput = $("#press").oninput = dials;
 
   document.querySelectorAll("nav button").forEach((b) => {

@@ -1,14 +1,25 @@
 """Source of truth for ReAlchemy's items, reactions and badges.
 
-Run to regenerate data.json. Masses are CODATA rest energies in MeV.
+Run to regenerate data.json. Hand-written particles and nuclear steps live here.
+Elements, isotopes, compounds and materials come from the other files in this folder.
+Masses of the hand-written particles are CODATA rest energies in MeV.
 """
 import json
+import re
+import sys
+from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+import chemistry  # noqa: E402
+import elements  # noqa: E402
+import materials  # noqa: E402
+import nuclides  # noqa: E402
 
-def item(symbol, name, q, b, l, blurb, mass=None, shelf=None, element=None):
+
+def item(symbol, name, q, b, l, blurb, mass=None, shelf=None, element=None, nuc=None, gift=None):
     return dict(symbol=symbol, name=name, q=q, B=b, L=l, blurb=blurb,
-                mass=mass, shelf=shelf, element=element)
+                mass=mass, shelf=shelf, element=element, nuc=nuc, gift=gift)
 
 
 THIRD = 1 / 3
@@ -16,16 +27,17 @@ ITEMS = {
     "u": item("u", "Up quark", 2 * THIRD, THIRD, 0, "Charge +2/3. Never found alone in nature."),
     "d": item("d", "Down quark", -THIRD, THIRD, 0, "Charge \u22121/3. Never found alone in nature."),
     "e": item("e\u207b", "Electron", -1, 0, 1, "A light, negatively charged elementary particle.", 0.51099895),
-    "p": item("p", "Proton", 1, 1, 0, "Two up quarks and one down. The nucleus of hydrogen.", 938.27208816, "particle", "H"),
-    "n": item("n", "Neutron", 0, 1, 0, "One up quark and two down. Unstable on its own.", 939.56542052, "particle"),
-    "d2": item("\u00b2H", "Deuteron", 1, 2, 0, "Heavy hydrogen nucleus: one proton, one neutron.", 1875.61294257, "nucleus", "H"),
-    "t": item("\u00b3H", "Triton", 1, 3, 0, "Tritium nucleus: one proton, two neutrons. Radioactive.", 2808.92113298, "nucleus", "H"),
-    "he3": item("\u00b3He", "Helium-3", 2, 3, 0, "Two protons, one neutron.", 2808.39160743, "nucleus", "He"),
-    "he4": item("\u2074He", "Helium-4", 2, 4, 0, "The alpha particle. Very tightly bound.", 3727.3794066, "nucleus", "He"),
+    "p": item("p", "Proton", 1, 1, 0, "Two up quarks and one down. The nucleus of hydrogen.", 938.27208816, "particle", "H", [1, 1]),
+    "n": item("n", "Neutron", 0, 1, 0, "One up quark and two down. Unstable on its own.", 939.56542052, "particle", None, [0, 1]),
+    "d2": item("\u00b2H", "Deuteron", 1, 2, 0, "Heavy hydrogen nucleus: one proton, one neutron.", 1875.61294257, "nucleus", "H", [1, 2]),
+    "t": item("\u00b3H", "Triton", 1, 3, 0, "Tritium nucleus: one proton, two neutrons. Radioactive.", 2808.92113298, "nucleus", "H", [1, 3]),
+    "he3": item("\u00b3He", "Helium-3", 2, 3, 0, "Two protons, one neutron.", 2808.39160743, "nucleus", "He", [2, 3]),
+    "he4": item("\u2074He", "Helium-4", 2, 4, 0, "The alpha particle. Very tightly bound.", 3727.3794066, "nucleus", "He", [2, 4]),
     "H": item("H", "Hydrogen atom", 0, 1, 1, "A proton holding one electron.", None, "atom", "H"),
     "He": item("He", "Helium atom", 0, 4, 2, "A noble gas. It bonds with almost nothing.", None, "atom", "He"),
     "H2": item("H\u2082", "Hydrogen gas", 0, 2, 2, "Two hydrogen atoms sharing their electrons.", None, "molecule", "H"),
-    "O2": item("O\u2082", "Oxygen gas", 0, 32, 16, "A gift for now. You will make oxygen in the stars later.", None, "molecule", "O"),
+    "O2": item("O\u2082", "Oxygen gas", 0, 32, 16, "A flask of it is a gift once you make hydrogen gas. Later you can make it from oxygen atoms.",
+               None, "molecule", "O", None, "H2"),
     "H2O": item("H\u2082O", "Water", 0, 18, 10, "Two hydrogens bonded to one oxygen.", None, "molecule"),
     # Emitted particles leave the bench.
     "gamma": item("\u03b3", "Gamma ray", 0, 0, 0, ""),
@@ -33,16 +45,23 @@ ITEMS = {
     "nu": item("\u03bd", "Neutrino", 0, 0, 1, "", 0),
     "anu": item("\u03bd\u0304", "Antineutrino", 0, 0, -1, "", 0),
 }
+FORMULA = {"H": "H", "He": "He", "H2": "H2", "O2": "O2", "H2O": "H2O"}
 
 AME = "Masses: CODATA 2018."
-NUBASE = "Half-life: NUBASE2020."
+TABLES = "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center."
+TEXTBOOK = "Standard textbook chemistry. Conditions are rounded for play."
 
 
 def rx(rid, inputs, outputs, note, source, t=(None, None), best=(None, None),
-       pmin=None, spark_below=None, emits=(), energy=None, barrier=False, kind="nuclear"):
-    return dict(id=rid, inputs=inputs, outputs=outputs, emits=list(emits), note=note,
-                source=source, tmin=t[0], tmax=t[1], best=list(best), pmin=pmin,
-                spark_below=spark_below, energy=energy, barrier=barrier, kind=kind)
+       pmin=None, spark_below=None, emits=(), energy=None, barrier=False, kind="nuclear",
+       spark=False, elec=False, light=False, cat=()):
+    r = dict(id=rid, inputs=inputs, outputs=outputs, emits=list(emits), note=note,
+             source=source, tmin=t[0], tmax=t[1], best=list(best), pmin=pmin,
+             spark_below=spark_below, energy=energy, barrier=barrier, kind=kind)
+    for k, v in (("spark", spark), ("elec", elec), ("light", light), ("cat", list(cat))):
+        if v:
+            r[k] = v
+    return r
 
 
 REACTIONS = [
@@ -76,6 +95,10 @@ REACTIONS = [
     rx("he3he3", {"he3": 2}, {"he4": 1, "p": 2},
        "One of the ways the Sun finishes making helium. It hands back two protons.",
        AME, t=(1e7, 5e9), best=(3e7, 2e9), energy="12.860 MeV", barrier=True),
+    rx("triple_alpha", {"he4": 3}, {"12C": 1},
+       "Two helium nuclei make beryllium-8, which falls apart in about 10\u207b\u00b9\u2076 seconds. Only if a third arrives in that instant do you get carbon. It takes a red giant's dense, hot core, and it is the reason you exist.",
+       TABLES, t=(1e8, 2e9), best=(1.5e8, 6e8), pmin=1e8, emits=["gamma"],
+       energy="7.275 MeV", barrier=True),
     rx("hatom", {"p": 1, "e": 1}, {"H": 1},
        "When the universe was about 380,000 years old it cooled enough for protons to keep electrons, and light could finally travel freely.",
        "Hydrogen ionisation energy: NIST.", t=(None, 1e4), best=(None, 3000),
@@ -93,38 +116,169 @@ REACTIONS = [
        "Enthalpy of formation of water vapour: NIST Chemistry WebBook.",
        t=(None, 3500), best=(None, 2200), spark_below=850,
        energy="484 kJ per 2 mol of water vapour", kind="chemical"),
-    rx("ndecay", {"n": 1}, {"p": 1},
-       "A free neutron turns into a proton, an electron and an antineutrino. Its half-life is about 10 minutes.",
-       NUBASE, emits=["e", "anu"], energy="0.782 MeV", kind="decay"),
-    rx("tdecay", {"t": 1}, {"he3": 1},
-       "Tritium decays to helium-3 with a half-life of 12.3 years.",
-       NUBASE, emits=["e", "anu"], energy="0.0186 MeV", kind="decay"),
 ]
-for r in REACTIONS:
-    r["half_life"] = {"ndecay": 609.8, "tdecay": 12.32 * 31557600}.get(r["id"])
 
 BADGES = [
-    dict(id="first_light", name="First Light", how="Make your first proton.",
+    dict(id="first_light", name="First Light", how="Make your first proton.", item="p",
          fact="Protons are so stable that no decay has ever been observed."),
-    dict(id="heavy", name="Heavy Water, Light Work", how="Make a deuteron.",
+    dict(id="heavy", name="Heavy Water, Light Work", how="Make a deuteron.", item="d2",
          fact="Nearly all the deuterium that exists was made in the first few minutes after the Big Bang."),
     dict(id="gone", name="Gone in Minutes", how="Watch a lone neutron decay.",
          fact="Neutrons inside stable nuclei do not decay, which is why you are still here."),
     dict(id="cold", name="Cold Shoulder", how="Try to fuse nuclei when it is far too cold.",
          fact="Even the Sun's core relies on quantum tunnelling to get past the repulsion."),
-    dict(id="spark", name="Just Add Spark", how="Make water.",
+    dict(id="spark", name="Just Add Spark", how="Make water.", item="H2O",
          fact="Rocket engines burning hydrogen and oxygen exhaust mostly steam."),
-    dict(id="noble", name="Keeps to Itself", how="Make a helium atom.",
+    dict(id="noble", name="Keeps to Itself", how="Make a helium atom.", item="He",
          fact="Helium was spotted in the Sun's spectrum before it was found on Earth."),
     dict(id="patient", name="The Long Wait", how="Watch tritium decay.", secret=True,
          fact="Tritium's steady glow lights some exit signs and watch dials."),
+    dict(id="stardust", name="Stardust", how="Make carbon-12.", item="12C",
+         fact="Nearly all the carbon in your body was made inside stars that died before the Sun formed."),
+    dict(id="iron_wall", name="The Iron Wall", how="Try to fuse nuclei past the point where fusion pays.", secret=True,
+         fact="Iron-peak nuclei are the most tightly bound. Fusing anything heavier costs energy, so stars cannot go further."),
+    dict(id="midas", name="Midas Touch", how="Make gold-197.", item="197Au",
+         fact="Much of Earth's gold was probably forged when neutron stars collided."),
+    dict(id="heavy_metal", name="Heavy Metal", how="Make uranium-238.", item="238U",
+         fact="Uranium-238 has a half-life of 4.5 billion years, about the age of the Earth."),
+    dict(id="bread_air", name="Bread from Air", how="Make ammonia.", item="NH3",
+         fact="The Haber process takes nitrogen from the air and feeds roughly half the people alive."),
     dict(id="bronze", name="Apprentice", how="Discover 4 things.", tier=4, fact="The shelf is filling."),
-    dict(id="silver", name="Journeyman", how="Discover 8 things.", tier=8, fact="Over halfway there."),
-    dict(id="gold", name="Master", how="Discover all 10 things.", tier=10,
-         fact="You have filled this chapter's shelf."),
+    dict(id="silver", name="Journeyman", how="Discover 8 things.", tier=8, fact="Over halfway to a dozen."),
+    dict(id="gold", name="Master", how="Discover 25 things.", tier=25, fact="A real collection now."),
+    dict(id="platinum", name="Sage", how="Discover 100 things.", tier=100, fact="A hundred pieces of how the world fits together."),
+    dict(id="mythril", name="Archivist", how="Discover 250 things.", tier=250, fact="Few people know this much of the chart of nuclides."),
+    dict(id="adamant", name="Grand Alchemist", how="Discover 500 things.", tier=500, fact="Half a thousand. The shelf groans."),
+    dict(id="philosopher", name="Philosopher's Stone", how="Discover 1,000 things.", tier=1000,
+         fact="Not gold from lead, but something better: a feel for how everything is built."),
 ]
+
+# ---- Everything below is generated from the tables and lists in this folder. ----
+SUB = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+NUCLIDES = nuclides.nuclides()
+MAIN_A = nuclides.main_mass_numbers()
+SYM_Z = {e[0]: z for z, e in enumerate(elements.ELEMENTS, 1)}
+
+
+def count_atoms(formula):
+    tokens = re.findall(r"[A-Z][a-z]?|\d+|\(|\)", formula)
+    stack, i = [Counter()], 0
+    while i < len(tokens):
+        t = tokens[i]
+        if t == "(":
+            stack.append(Counter())
+        else:
+            mult = 1
+            if t == ")":
+                group = stack.pop()
+            else:
+                group = Counter({t: 1})
+            if i + 1 < len(tokens) and tokens[i + 1].isdigit():
+                mult = int(tokens[i + 1])
+                i += 1
+            for k, v in group.items():
+                stack[-1][k] += v * mult
+        i += 1
+    return stack[0]
+
+
+def side(text):
+    out = Counter()
+    for term in text.split(" + "):
+        m = re.fullmatch(r"(?:(\d+)\s+)?(\S+)", term.strip())
+        out[m[2]] += int(m[1] or 1)
+    return out
+
+
+def conditions(text):
+    c = dict(t=(None, None), best=(None, None), pmin=None, spark=False, elec=False, light=False, cat=[])
+    for tok in text.split():
+        if tok.startswith("T"):
+            lo, hi = (float(x) for x in tok[1:].split("-"))
+            ratio = hi / lo
+            c["t"] = (lo, hi)
+            c["best"] = (lo * ratio ** 0.25, lo * ratio ** 0.75) if ratio > 2 else (lo, hi)
+        elif tok.startswith("P"):
+            c["pmin"] = float(tok[1:])
+        elif tok.startswith("cat:"):
+            c["cat"].append(tok[4:])
+        elif tok in ("spark", "elec", "light"):
+            c[tok] = True
+        else:
+            raise ValueError(f"unknown condition {tok!r}")
+    return c
+
+
+def add_atoms():
+    for z, (sym, name, fact) in enumerate(elements.ELEMENTS, 1):
+        FORMULA[sym] = sym
+        if sym not in ITEMS:
+            ITEMS[sym] = item(sym, f"{name} atom", 0, MAIN_A[z], z, fact, None, "atom", sym)
+    assert all(z in MAIN_A for z in range(1, 119))
+
+
+def add_chemistry():
+    for cid_spec, name, eq, cond, fact in chemistry.compounds():
+        cid, _, formula = cid_spec.partition("=")
+        formula = formula or cid
+        FORMULA[cid] = formula
+        if cid not in ITEMS:
+            atoms = count_atoms(formula)
+            ITEMS[cid] = item(formula.translate(SUB), name, 0,
+                              sum(MAIN_A[SYM_Z[a]] * n for a, n in atoms.items()),
+                              sum(SYM_Z[a] * n for a, n in atoms.items()), fact, None, "molecule")
+    for cid_spec, name, eq, cond, fact in chemistry.compounds():
+        cid = cid_spec.partition("=")[0]
+        left, right = (side(s) for s in eq.split(" -> "))
+        have, want = Counter(), Counter()
+        for k, n in left.items():
+            for a, m in count_atoms(FORMULA[k]).items():
+                have[a] += n * m
+        for k, n in right.items():
+            for a, m in count_atoms(FORMULA[k]).items():
+                want[a] += n * m
+        if have != want:
+            raise SystemExit(f"{cid}: does not balance: {dict(have)} -> {dict(want)}")
+        c = conditions(cond)
+        REACTIONS.append(rx(f"mk|{cid}", dict(left), dict(right), fact, TEXTBOOK, t=c["t"], best=c["best"],
+                            pmin=c["pmin"], kind="chemical", spark=c["spark"], elec=c["elec"],
+                            light=c["light"], cat=c["cat"]))
+
+
+def add_materials():
+    lines = list(materials.materials())
+    for mid, name, symbol, recipe, cond, fact in lines:
+        gift = cond if recipe == "gift" else None
+        ITEMS[mid] = item(symbol, name, 0, 0, 0, fact, None, "material", None, None, gift)
+    for mid, name, symbol, recipe, cond, fact in lines:
+        if recipe == "gift":
+            continue
+        left = side(recipe)
+        missing = [k for k in left if k not in ITEMS]
+        if missing:
+            raise SystemExit(f"{mid}: unknown ingredient {missing}")
+        c = conditions(cond)
+        REACTIONS.append(rx(f"mix|{mid}", dict(left), {mid: 1}, fact,
+                            "Everyday materials. Conditions are rounded for play.", t=c["t"], best=c["best"],
+                            pmin=c["pmin"], kind="mix", spark=c["spark"], elec=c["elec"],
+                            light=c["light"], cat=c["cat"]))
+    for r in REACTIONS:
+        for k in list(r["inputs"]) + list(r["outputs"]) + r["emits"] + r.get("cat", []):
+            if k not in ITEMS and not re.fullmatch(r"\d+[A-Z][a-z]?", k):
+                raise SystemExit(f"{r['id']}: unknown item {k}")
+
+
+def build():
+    add_atoms()
+    add_chemistry()
+    add_materials()
+    return dict(items=ITEMS, reactions=REACTIONS, badges=BADGES,
+                elements=[[e[0], e[1]] for e in elements.ELEMENTS], nuclides=NUCLIDES)
+
 
 if __name__ == "__main__":
     out = Path(__file__).with_name("data.json")
-    out.write_text(json.dumps(dict(items=ITEMS, reactions=REACTIONS, badges=BADGES), indent=1))
-    print(f"wrote {out}")
+    data = build()
+    out.write_text(json.dumps(data, separators=(",", ":")))
+    print(f"wrote {out}: {len(data['items'])} items, {len(data['reactions'])} reactions, "
+          f"{len(data['nuclides'])} nuclides, {out.stat().st_size // 1024} KB")

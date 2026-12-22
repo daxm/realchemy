@@ -1,4 +1,10 @@
 // Pure game rules. No DOM, so it can be tested with Node.
+//
+// Written reactions (chemistry, materials, a few nuclear steps) live in data.reactions.
+// Everything about nuclei is worked out here from the isotope table (data.nuclides):
+//   capture   two nuclei join if the combined nucleus exists
+//   decay     an unstable nucleus turns into its daughter(s) by the mode the table lists
+//   atom      a nucleus plus enough electrons makes a neutral atom
 const Engine = (() => {
   const fmtT = (k) => {
     if (k >= 1e12) return `${+(k / 1e12).toPrecision(2)} trillion K`;
@@ -6,14 +12,191 @@ const Engine = (() => {
     if (k >= 1e6) return `${+(k / 1e6).toPrecision(2)} million K`;
     return `${Math.round(k).toLocaleString("en-US")} K`;
   };
+  const YEAR = 31556926;
+  const SPANS = [["yoctoseconds", 1e-24], ["zeptoseconds", 1e-21], ["attoseconds", 1e-18], ["femtoseconds", 1e-15],
+    ["picoseconds", 1e-12], ["nanoseconds", 1e-9], ["microseconds", 1e-6], ["milliseconds", 1e-3], ["seconds", 1],
+    ["minutes", 60], ["hours", 3600], ["days", 86400], ["years", YEAR], ["thousand years", 1e3 * YEAR],
+    ["million years", 1e6 * YEAR], ["billion years", 1e9 * YEAR], ["trillion years", 1e12 * YEAR]];
+  const fmtSpan = (s) => {
+    const [name, unit] = SPANS.filter(([, u]) => s >= u).pop() || SPANS[0];
+    return `${+(s / unit).toPrecision(3)} ${name}`;
+  };
+  const SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+  const sup = (n) => String(n).replace(/\d/g, (d) => SUP[d]);
+  const KEV_PER_K = 1.16045e7; // 1 keV of energy is this many kelvin
+  const ELECTRON_PAIR = 1021.998; // keV needed to make an electron and a positron
+
   const size = (r) => Object.values(r.inputs).reduce((a, b) => a + b, 0);
   const fits = (r, bench) => Object.entries(r.inputs).every(([k, n]) => (bench[k] || 0) >= n);
+  const key = (o) => Object.keys(o).sort().map((k) => `${k}:${o[k]}`).join(",");
 
-  function blocker(r, c) {
-    if (r.tmin && c.T < r.tmin)
-      return { why: "cold", text: r.barrier
-        ? `These nuclei repel each other. They need to hit much harder: at least ${fmtT(r.tmin)}.`
-        : `Too cold. Try at least ${fmtT(r.tmin)}.` };
+  // ---- Setting up the isotope table ----
+  const nid = (data, Z, A) => data.legacy[Z * 1000 + A] || (Z ? `${A}${data.sym[Z - 1]}` : "n");
+  const nucOf = (data, id) => (data.items[id] || {}).nuc;
+  const rowOf = (data, Z, A) => data.nuc.get(Z * 1000 + A);
+  const delta = (data, id) => rowOf(data, ...nucOf(data, id))[2];
+  const name = (data, id) => data.items[id].name;
+
+  const MODE_TEXT = {
+    "B-": "beta-minus decay: a neutron turns into a proton, and an electron and an antineutrino fly off.",
+    "B+": "beta-plus decay or electron capture: a proton turns into a neutron.",
+    A: "alpha decay: it ejects a helium-4 nucleus.",
+    p: "proton emission: it simply ejects a proton.",
+    n: "neutron emission: it simply ejects a neutron.",
+    p2: "two-proton emission.",
+    n2: "two-neutron emission.",
+  };
+
+  function nuclideItem(data, [Z, A, , half, modes], id) {
+    const s = data.sym[Z - 1];
+    const life = half ? `Radioactive, with a half-life of ${fmtSpan(half)}.` : "Stable.";
+    return {
+      symbol: sup(A) + s, name: `${data.elements[Z - 1][1]}-${A}`, q: Z, B: A, L: 0, mass: null,
+      shelf: "nucleus", element: s, nuc: [Z, A],
+      blurb: `${Z} proton${Z > 1 ? "s" : ""} and ${A - Z} neutron${A - Z === 1 ? "" : "s"}. ${life}`,
+    };
+  }
+
+  // Fill in the isotope items and look-up tables. Safe to call twice.
+  function expand(data) {
+    if (data.nuc) return data;
+    data.sym = data.elements.map((e) => e[0]);
+    data.nuc = new Map(data.nuclides.map((r) => [r[0] * 1000 + r[1], r]));
+    data.legacy = {};
+    for (const [id, it] of Object.entries(data.items)) if (it.nuc) data.legacy[it.nuc[0] * 1000 + it.nuc[1]] = id;
+    data.hand = Object.fromEntries(data.reactions.map((r) => [r.id, r]));
+    data.handKeys = new Set(data.reactions.map((r) => key(r.inputs)));
+    data.decayCache = {};
+    for (const row of data.nuclides) {
+      const id = nid(data, row[0], row[1]);
+      if (!data.items[id]) data.items[id] = nuclideItem(data, row, id);
+    }
+    return data;
+  }
+
+  // ---- Reactions worked out from the table ----
+  function capture(data, a, b) {
+    const [Z1, A1] = nucOf(data, a), [Z2, A2] = nucOf(data, b);
+    const row = rowOf(data, Z1 + Z2, A1 + A2);
+    if (!row) return null;
+    const out = nid(data, row[0], row[1]);
+    const Q = delta(data, a) + delta(data, b) - row[2];
+    const neutron = !Z1 || !Z2;
+    const tmin = neutron ? null : 1e7 * Math.pow(Z1 * Z2, 1.1);
+    const tmax = Q > 0 ? (Q * KEV_PER_K) / 26 : null;
+    let best = [null, tmax ? tmax / 3 : null];
+    if (tmin && tmax) {
+      const mid = Math.sqrt(tmin * tmax);
+      best = [mid / 1.5, mid * 1.5];
+    }
+    const [x, y] = [name(data, a), name(data, b)];
+    return {
+      id: `cap|${a}|${b}`, kind: "nuclear", generated: true, Q,
+      inputs: a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 }, outputs: { [out]: 1 }, emits: ["gamma"],
+      note: `${x} and ${y} join to make ${name(data, out)}. ` + (neutron
+        ? "A neutron has no charge, so nothing repels it. This works at any temperature, which is how stars and neutron-star collisions build the heavy elements."
+        : "Both nuclei are positive, so they must collide hard enough to get through their repulsion. Heavier nuclei repel more, which is why each stage of a star's life needs more heat."),
+      source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center. Temperatures are rounded for play.",
+      tmin, tmax, best, pmin: null, energy: `${(Q / 1000).toFixed(3)} MeV`, barrier: !neutron, endo: Q <= 0, wall: row[1] > 56,
+    };
+  }
+
+  function atom(data, id) {
+    const [Z] = nucOf(data, id);
+    if (!Z || Z > data.sym.length) return null;
+    const sym = data.sym[Z - 1];
+    const tmax = 1e4 * Math.sqrt(Z);
+    return {
+      id: `atom|${id}`, kind: "atomic", generated: true,
+      inputs: { [id]: 1, e: Z }, outputs: { [sym]: 1 }, emits: ["gamma"],
+      note: `${name(data, id)} gathers ${Z} electron${Z > 1 ? "s" : ""} and becomes a neutral ${data.elements[Z - 1][1].toLowerCase()} atom. Which isotope it was no longer matters to the chemistry. Only the number of electrons does.`,
+      source: "Ionisation energies: NIST. Temperatures are rounded for play.",
+      tmin: null, tmax, best: [null, tmax / 3], pmin: null, energy: null, barrier: false,
+    };
+  }
+
+  // All the ways one nucleus can decay, each with its share of the decays.
+  function decays(data, id) {
+    if (data.decayCache[id]) return data.decayCache[id];
+    const nuc = nucOf(data, id);
+    const row = nuc && rowOf(data, ...nuc);
+    const list = [];
+    if (row && row[3]) {
+      const [Z, A, , half, modes] = row;
+      const dp = row[2];
+      for (const [mode, share] of modes) {
+        const to = { "B-": [Z + 1, A], "B+": [Z - 1, A], A: [Z - 2, A - 4], p: [Z - 1, A - 1], n: [Z, A - 1],
+          p2: [Z - 2, A - 2], n2: [Z, A - 2] }[mode];
+        const d = rowOf(data, ...to);
+        if (!d) continue;
+        const daughter = nid(data, to[0], to[1]);
+        const out = { [daughter]: 1 }, inputs = { [id]: 1 };
+        let emits = [], Q = dp - d[2];
+        if (mode === "B-") emits = ["e", "anu"];
+        else if (mode === "B+") {
+          if (Q > ELECTRON_PAIR) emits = ["ep", "nu"];
+          else { inputs.e = 1; emits = ["nu"]; }
+        } else {
+          const [piece, count, mass] = { A: ["he4", 1, 2424.916], p: ["p", 1, 7288.971], n: ["n", 1, 8071.318],
+            p2: ["p", 2, 7288.971], n2: ["n", 2, 8071.318] }[mode];
+          out[piece] = (out[piece] || 0) + count;
+          Q -= count * mass;
+        }
+        if (Q <= 0) continue;
+        list.push({
+          id: `decay|${id}|${mode}`, kind: "decay", generated: true, half_life: half, share, Q, inputs, outputs: out, emits,
+          note: `${name(data, id)} turns into ${name(data, daughter)} by ${MODE_TEXT[mode]} Half-life: ${fmtSpan(half)}.`
+            + (inputs.e ? " It needs an electron from the bench to capture." : ""),
+          source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center.",
+          energy: `${(Q / 1000).toFixed(3)} MeV`,
+        });
+      }
+    }
+    return (data.decayCache[id] = list);
+  }
+
+  const ALIAS = { ndecay: "decay|n|B-", tdecay: "decay|t|B-" };
+  function reactionById(data, id) {
+    id = ALIAS[id] || id;
+    if (data.hand[id]) return data.hand[id];
+    const [kind, a, b] = id.split("|");
+    if (!nucOf(data, a) || (kind === "cap" && !nucOf(data, b))) return null;
+    if (kind === "cap") return capture(data, a, b);
+    if (kind === "atom") return atom(data, a);
+    if (kind === "decay") return decays(data, a).find((r) => r.id === id) || null;
+    return null;
+  }
+
+  // Captures and atoms that could happen with what is on the bench.
+  function generated(data, bench) {
+    const nuclei = Object.keys(bench).filter((i) => nucOf(data, i));
+    const found = [];
+    nuclei.forEach((a, i) => {
+      for (const b of nuclei.slice(i)) {
+        if (a === b && bench[a] < 2) continue;
+        const r = capture(data, a, b);
+        if (r && !data.handKeys.has(key(r.inputs))) found.push(r);
+      }
+      const r = bench.e >= (nucOf(data, a)[0] || Infinity) ? atom(data, a) : null;
+      if (r && !data.handKeys.has(key(r.inputs))) found.push(r);
+    });
+    return found;
+  }
+
+  // ---- Rules ----
+  function blocker(data, r, c) {
+    if (r.endo)
+      return { why: "endo", wall: r.wall, text: r.wall
+        ? "Fusing these absorbs energy instead of releasing it. Iron-peak nuclei are the most tightly bound, so a star gains nothing by going further. Heavier nuclei are built by catching neutrons instead."
+        : "The result would be less tightly bound than the pieces, so joining them absorbs energy and the product falls apart at once." };
+    if (r.tmin && r.tmax && r.tmin >= r.tmax)
+      return { why: "never", text: `Getting these nuclei together needs about ${fmtT(r.tmin)}, but by then light tears the product apart as fast as it forms.` };
+    if (r.tmin && c.T < r.tmin && !(r.spark && c.spark))
+      return r.spark
+        ? { why: "spark", text: "The mixture just sits there. It needs a push to get started: a spark, or much more heat." }
+        : { why: "cold", text: r.barrier
+          ? `These nuclei repel each other. They need to hit much harder: at least ${fmtT(r.tmin)}.`
+          : `Too cold. Try at least ${fmtT(r.tmin)}.` };
     if (r.tmax && c.T > r.tmax)
       return { why: "hot", text: r.kind === "hadron"
         ? `Too hot. Above about ${fmtT(r.tmax)} quarks and gluons form a soup and nothing holds together.`
@@ -21,9 +204,17 @@ const Engine = (() => {
     if (r.pmin && c.P < r.pmin)
       return { why: "pressure", text: r.id === "pp"
         ? "Protons meet too rarely here. This needs the crushing pressure of a star's core."
-        : "The atoms hardly ever meet in such a thin gas. Raise the pressure." };
+        : r.id === "triple_alpha"
+          ? "Three helium nuclei must meet within an instant. That needs the crushing density of a red giant's core."
+          : "The atoms hardly ever meet in such a thin gas. Raise the pressure." };
+    if (r.cat && r.cat.some((k) => !c.bench[k]))
+      return { why: "catalyst", text: "This is far too slow on its own. Something that helps it along without being used up needs to be on the bench." };
     if (r.spark_below && c.T < r.spark_below && !c.spark)
       return { why: "spark", text: "The mixture just sits there. The molecules need a push to get started." };
+    if (r.elec && !c.elec)
+      return { why: "elec", text: "Heat alone will not do this. It needs an electric current to drive it." };
+    if (r.light && !c.light)
+      return { why: "light", text: "This runs on light. Switch the light on." };
     return null;
   }
 
@@ -31,7 +222,7 @@ const Engine = (() => {
   function quality(r, T) {
     const [lo, hi] = r.best;
     const fall = (edge, sweet) =>
-      1 - 0.75 * Math.min(1, Math.abs(Math.log(T / sweet) / Math.log(edge / sweet)));
+      1 - 0.75 * Math.min(1, Math.abs(Math.log(T / sweet) / (Math.log(edge / sweet) || 1)));
     if (hi && T > hi && r.tmax) return fall(r.tmax, hi);
     if (lo && T < lo && r.tmin) return fall(r.tmin, lo);
     return 1;
@@ -53,49 +244,73 @@ const Engine = (() => {
       if (n < 3) return { text: "Protons and neutrons are made of three quarks. Add more." };
       if (n === 3) return { text: "Three matching quarks make a Delta particle, which falls apart almost instantly. Mix up and down." };
     }
-    const nuclei = ids.filter((i) => ["p", "d2", "t", "he3", "he4"].includes(i));
+    const nuclei = ids.filter((i) => nucOf(data, i));
     const count = nuclei.reduce((a, i) => a + bench[i], 0);
+    if (nuclei.length === 1 && count === 1 && bench.e) {
+      const [Z] = nucOf(data, nuclei[0]);
+      if (Z && bench.e < Z) return { text: `A neutral atom of this needs ${Z} electrons. You have ${bench.e}.` };
+    }
+    if (count === 2 && nuclei.length === ids.length) {
+      const [a, b] = nuclei.length === 1 ? [nuclei[0], nuclei[0]] : nuclei;
+      const Z = nucOf(data, a)[0] + nucOf(data, b)[0], A = nucOf(data, a)[1] + nucOf(data, b)[1];
+      return { why: "none", text: `Together these would make a nucleus with ${Z} proton${Z === 1 ? "" : "s"} and ${A - Z} neutron${A - Z === 1 ? "" : "s"}. No such nucleus holds together, so it falls apart at once.` };
+    }
     if (count >= 2 && c.T < 1e6)
       return { why: "cold", barrier: true, text: "Nuclei are all positive, so they repel. At this temperature they never get close enough to touch." };
+    if (count > 2 && nuclei.length === ids.length)
+      return { text: "Nuclei fuse two at a time. Try a pair." };
     return { text: "ReAlchemy doesn't model this combination yet. Try fewer ingredients or another pairing." };
   }
 
   function react(data, bench, c) {
-    const candidates = data.reactions
-      .filter((r) => r.kind !== "decay" && fits(r, bench))
-      .sort((a, b) => size(b) - size(a));
-    const ready = candidates.find((r) => !blocker(r, c));
+    c = { ...c, bench };
+    const written = data.reactions.filter((r) => r.kind !== "decay" && fits(r, bench));
+    const candidates = [...written, ...generated(data, bench)].sort((a, b) => size(b) - size(a));
+    const ready = candidates.find((r) => !blocker(data, r, c));
     if (ready)
       return { ok: true, reaction: ready, bench: apply(ready, bench), quality: quality(ready, c.T) };
     if (candidates.length) {
-      const b = blocker(candidates[0], c);
-      return { ok: false, why: b.why, barrier: candidates[0].barrier, text: b.text };
+      const b = blocker(data, candidates[0], c);
+      return { ok: false, why: b.why, wall: b.wall, barrier: candidates[0].barrier, text: b.text };
     }
     return { ok: false, ...explainNothing(data, bench, c) };
   }
 
   // Each unstable particle decays with probability 1 - 2^(-time / half-life).
+  // When a nucleus can decay more than one way, the table's percentages choose.
   function wait(data, bench, seconds, random = Math.random) {
     let next = { ...bench };
     const decayed = [], survived = [];
-    for (const r of data.reactions.filter((x) => x.kind === "decay")) {
-      const [id] = Object.keys(r.inputs);
-      const chance = 1 - Math.pow(2, -seconds / r.half_life);
-      for (let i = 0, n = bench[id] || 0; i < n; i++) {
-        if (random() < chance) { next = apply(r, next); decayed.push(r); }
-        else survived.push({ reaction: r, chance });
+    for (const id of Object.keys(bench)) {
+      const options = decays(data, id);
+      if (!options.length) continue;
+      const chance = 1 - Math.pow(2, -seconds / options[0].half_life);
+      for (let i = 0, n = bench[id]; i < n; i++) {
+        const usable = options.filter((r) => fits(r, next));
+        if (random() >= chance || !usable.length) { survived.push({ reaction: options[0], chance }); continue; }
+        let pick = usable[0];
+        if (usable.length > 1) {
+          let roll = random() * usable.reduce((a, r) => a + r.share, 0);
+          pick = usable.find((r) => (roll -= r.share) <= 0) || pick;
+        }
+        next = apply(pick, next);
+        decayed.push(pick);
       }
     }
     return { bench: next, decayed, survived };
   }
 
   // Does an item match what was typed in a search box? True keeps it on screen.
-  // `item` has name ("Hydrogen gas"), symbol ("H\u2082"), element ("H" or null) and blurb.
+  // Looks at the name, the symbol (with or without raised digits), the element's symbol
+  // and the element's name, so "iron", "Fe" and "56Fe" all find Iron-56.
+  const PLAIN = { "\u2070": 0, "\u00b9": 1, "\u00b2": 2, "\u00b3": 3, "\u2074": 4, "\u2075": 5, "\u2076": 6, "\u2077": 7, "\u2078": 8, "\u2079": 9,
+    "\u2080": 0, "\u2081": 1, "\u2082": 2, "\u2083": 3, "\u2084": 4, "\u2085": 5, "\u2086": 6, "\u2087": 7, "\u2088": 8, "\u2089": 9 };
   function matches(item, query) {
-    // TODO(you): decide what a search should find. This placeholder checks the name only.
-    return item.name.toLowerCase().includes(query.trim().toLowerCase());
+    const q = query.trim().toLowerCase();
+    const plain = item.symbol.replace(/[\u2070-\u2089\u00b2\u00b3\u00b9]/g, (c) => PLAIN[c]);
+    return [item.name, item.symbol, plain, item.element].some((s) => s && s.toLowerCase().includes(q));
   }
 
-  return { react, wait, quality, fmtT, matches };
+  return { react, wait, quality, fmtT, fmtSpan, matches, expand, reactionById, capture, atom, decays, generated, nid };
 })();
 if (typeof module !== "undefined") module.exports = Engine;
