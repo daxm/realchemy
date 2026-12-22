@@ -188,27 +188,32 @@
   }
 
   // One pop-up per discovery; closing it sends the item down to the shelf.
+  // One pop-up for everything a single action discovered. Each item flies to its own place on the shelf.
   function celebrate(ids, extras) {
     if (!ids.length) return;
-    const [id, ...rest] = ids;
     const box = $("#discovery");
-    const item = DATA.items[id];
-    const badge = chip(id, 1, null, item.name);
-    badge.tabIndex = -1;
-    const title = el("h2", null, "New discovery!");
+    const badges = ids.map((id) => {
+      const b = chip(id, 1, null, DATA.items[id].name);
+      b.tabIndex = -1;
+      return b;
+    });
+    const title = el("h2", null, ids.length > 1 ? "New discoveries!" : "New discovery!");
     title.id = "dtitle";
     const go = el("button", "go", "Add to ingredients");
     go.type = "button";
     let from;
-    const leave = () => { from = badge.getBoundingClientRect(); box.close(); };
+    const leave = () => { from = badges.map((b) => b.getBoundingClientRect()); box.close(); };
     go.onclick = leave;
     box.oncancel = (e) => { e.preventDefault(); leave(); };
     box.onclose = async () => {
-      await fly(id, from);
-      celebrate(rest, extras);
+      for (const [i, id] of ids.entries()) await fly(id, from[i]);
     };
-    box.replaceChildren(title, el("p", null, `Congratulations, you made ${item.name}.`), badge, el("p", null, item.blurb), ...explain(id),
-      ...(rest.length ? [] : extras.map((t) => el("p", "news", t))), go);
+    box.replaceChildren(title,
+      el("p", null, `Congratulations, you made ${ids.map((id) => DATA.items[id].name).join(" and ")}.`),
+      ...ids.flatMap((id, i) => [badges[i], el("p", null, DATA.items[id].blurb),
+        // Items from the same reaction share one explanation.
+        ...(i && howMade(id).every((r) => howMade(ids[i - 1]).includes(r)) ? [] : explain(id))]),
+      ...extras.map((t) => el("p", "news", t)), go);
     box.showModal();
     go.focus({ preventScroll: true });
     box.scrollTop = 0;
@@ -366,7 +371,8 @@
     };
     if (reaction) {
       if (!save.done.includes(reaction.id)) save.done.push(reaction.id);
-      for (const id of Object.keys(reaction.outputs)) {
+      // A reaction with real alternatives teaches all of them, even though only one happened this time.
+      for (const id of (reaction.branches || [reaction]).flatMap((b) => Object.keys(b.outputs))) {
         if (DISC.has(id) && !save.found.includes(id)) {
           save.found.push(id);
           news.push(`Discovered: ${DATA.items[id].name}`);
@@ -411,7 +417,7 @@
       const made = Object.keys(out.reaction.outputs).map((k) => DATA.items[k].name).join(" and ");
       const found = discovering(() => record(out.reaction));
       const split = out.reaction.chosen
-        ? ` This one can go either way. This time it gave ${made}: ${Math.round(out.reaction.chosen.share * 100)}% of the time it does.` : "";
+        ? ` This one can go either way. This time it gave ${made}, which happens ${Math.round(out.reaction.chosen.share * 100)}% of the time. The other outcome is ${out.reaction.branches.filter((b) => b !== out.reaction.chosen).map((b) => Object.keys(b.outputs).map((k) => DATA.items[k].name).join(" and ")).join(" or ")}.` : "";
       report(made, out.reaction.note + split, { ok: true, reaction: out.reaction, quality: out.quality, news: found.news });
       render();
       found.show();

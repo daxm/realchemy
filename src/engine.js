@@ -314,23 +314,51 @@ const Engine = (() => {
   // Level 1 says what kind of thing it is, 2 names the ingredients, 3 adds the conditions.
   const KIND_WORD = { nuclear: "a nuclear reaction", hadron: "a nuclear reaction", atomic: "an atom",
     chemical: "a chemical reaction", mix: "a material" };
+  // Written reactions come first. Once those are used up, the isotope table supplies captures, decays and atoms
+  // among the nuclei the player has met most recently, lightest product first.
+  function hintOptions(data, have, known) {
+    const fresh = (r) => Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
+      && (data.items[o].shelf || nucOf(data, o)));
+    const written = data.reactions.filter((r) => r.kind !== "decay"
+      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i)) && fresh(r));
+    if (written.length) return written.sort((a, b) => size(a) - size(b));
+    const nuclei = [...have].filter((i) => nucOf(data, i)).slice(-120);
+    const weight = (r) => Object.keys(r.outputs).reduce((a, o) => a + (nucOf(data, o) ? nucOf(data, o)[1] : 0), 0);
+    const out = [];
+    nuclei.forEach((a, i) => {
+      for (const b of nuclei.slice(i)) {
+        const r = capture(data, a, b);
+        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+      }
+      for (const r of decays(data, a)) if (fresh(r) && (!r.inputs.e || have.has("e"))) out.push(r);
+      if (have.has("e")) {
+        const r = atom(data, a);
+        if (r && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+      }
+    });
+    return out.sort((a, b) => weight(a) - weight(b));
+  }
+
   function hint(data, have, found, level = 1) {
-    const known = new Set(found);
-    const options = data.reactions.filter((r) => r.kind !== "decay"
-      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))
-      && Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
-        && (data.items[o].shelf || nucOf(data, o))));
+    const options = hintOptions(data, have, new Set(found));
     if (!options.length) return null;
-    options.sort((a, b) => size(a) - size(b));
     const r = options[0];
     const list = Object.entries(r.inputs).map(([k, n]) => (n > 1 ? `${n} \u00d7 ` : "") + data.items[k].name);
-    const text = [`There is something here you can make with ${list.length === 1 ? "a single kind of ingredient" : list.length + " kinds of ingredient"}. It is ${KIND_WORD[r.kind] || "a reaction"}.`];
-    if (level >= 2) text[0] = `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
+    const kind = r.kind === "decay" ? "a decay" : KIND_WORD[r.kind] || "a reaction";
+    const text = [r.kind === "decay"
+      ? `Something you already have is not stable. It is ${kind}, and it only needs time.`
+      : `There is something here you can make with ${list.length === 1 ? "a single kind of ingredient" : list.length + " kinds of ingredient"}. It is ${kind}.`];
+    if (level >= 2) text[0] = r.kind === "decay"
+      ? `Put ${list.join(" and ")} on the bench and wait.`
+      : `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
     if (level >= 3) {
-      const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
-      const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
-        r.light && "switch the light on", r.pmin && `pressure of at least ${r.pmin >= 1 ? Math.round(r.pmin).toLocaleString("en-US") : r.pmin} atmospheres`].filter(Boolean);
-      text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
+      if (r.kind === "decay") text.push(`Its half-life is ${fmtSpan(r.half_life)}, so pick a wait of about that length or longer.`);
+      else {
+        const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
+        const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
+          r.light && "switch the light on", r.pmin && `pressure of at least ${r.pmin >= 1 ? Math.round(r.pmin).toLocaleString("en-US") : r.pmin} atmospheres`].filter(Boolean);
+        text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
+      }
     }
     return { id: r.id, level, text: text.join(" "), max: level >= 3 };
   }

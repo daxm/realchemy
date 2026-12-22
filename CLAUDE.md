@@ -32,7 +32,7 @@ Open:
 - `Engine.matches()` now searches name, symbol, element symbol and element name. The user was never asked, so they may want to change it.
 - On an iPhone-width screen the Molecules and Materials filter buttons wrap onto a second line.
 - Press-and-hold has only been tested with a simulated mouse.
-- A Hint button (`Engine.hint`) points at the smallest written reaction whose ingredients the player has and whose product they have not found, in three levels (kind, ingredients, conditions). It ignores table-derived captures and decays, so it runs dry once the written recipes are done.
+- A Hint button (`Engine.hint`) suggests the smallest written reaction the player can make but has not found, then falls back to table captures, decays and atoms among the 120 most recently found nuclei (lightest product first). Three levels: kind, ingredients, conditions.
 
 ## Running it
 

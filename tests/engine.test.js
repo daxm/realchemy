@@ -215,3 +215,18 @@ test("hints lead a new player to quarks, then deepen, then move on once it is fo
   assert.notEqual(next.id, h1.id);
   assert.equal(Engine.hint(DATA, new Set(["u"]), [], 1), null);
 });
+
+test("hints fall back to the isotope table once written recipes are used up", () => {
+  const written = new Set(DATA.reactions.flatMap((r) => Object.keys(r.outputs)));
+  const found = [...written].filter((i) => DATA.items[i].shelf);
+  const have = new Set(["u", "d", "e", ...found]);
+  const h = Engine.hint(DATA, have, found, 3);
+  assert.ok(h, "should still have a suggestion");
+  assert.ok(/^(cap|decay|atom)\|/.test(h.id), h.id);
+  const d = Engine.hint(DATA, new Set(["u", "d", "e", "n", "p", "d2", "t", "he3", "he4", "H", "H2", "O2", "H2O", "12C"]), ["n", "p", "d2", "t", "he3", "he4", "H", "H2", "O2", "H2O", "12C"], 2);
+  assert.ok(d && d.text.length > 10);
+});
+
+test("a two-outcome reaction teaches both products on first discovery", () => {
+  assert.equal(DATA.hand.dd.branches.flatMap((b) => Object.keys(b.outputs)).sort().join(), "he3,n,p,t");
+});

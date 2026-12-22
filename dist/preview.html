@@ -464,23 +464,51 @@ const Engine = (() => {
   // Level 1 says what kind of thing it is, 2 names the ingredients, 3 adds the conditions.
   const KIND_WORD = { nuclear: "a nuclear reaction", hadron: "a nuclear reaction", atomic: "an atom",
     chemical: "a chemical reaction", mix: "a material" };
+  // Written reactions come first. Once those are used up, the isotope table supplies captures, decays and atoms
+  // among the nuclei the player has met most recently, lightest product first.
+  function hintOptions(data, have, known) {
+    const fresh = (r) => Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
+      && (data.items[o].shelf || nucOf(data, o)));
+    const written = data.reactions.filter((r) => r.kind !== "decay"
+      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i)) && fresh(r));
+    if (written.length) return written.sort((a, b) => size(a) - size(b));
+    const nuclei = [...have].filter((i) => nucOf(data, i)).slice(-120);
+    const weight = (r) => Object.keys(r.outputs).reduce((a, o) => a + (nucOf(data, o) ? nucOf(data, o)[1] : 0), 0);
+    const out = [];
+    nuclei.forEach((a, i) => {
+      for (const b of nuclei.slice(i)) {
+        const r = capture(data, a, b);
+        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+      }
+      for (const r of decays(data, a)) if (fresh(r) && (!r.inputs.e || have.has("e"))) out.push(r);
+      if (have.has("e")) {
+        const r = atom(data, a);
+        if (r && !data.handKeys.has(key(r.inputs)) && fresh(r)) out.push(r);
+      }
+    });
+    return out.sort((a, b) => weight(a) - weight(b));
+  }
+
   function hint(data, have, found, level = 1) {
-    const known = new Set(found);
-    const options = data.reactions.filter((r) => r.kind !== "decay"
-      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))
-      && Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
-        && (data.items[o].shelf || nucOf(data, o))));
+    const options = hintOptions(data, have, new Set(found));
     if (!options.length) return null;
-    options.sort((a, b) => size(a) - size(b));
     const r = options[0];
     const list = Object.entries(r.inputs).map(([k, n]) => (n > 1 ? `${n} \u00d7 ` : "") + data.items[k].name);
-    const text = [`There is something here you can make with ${list.length === 1 ? "a single kind of ingredient" : list.length + " kinds of ingredient"}. It is ${KIND_WORD[r.kind] || "a reaction"}.`];
-    if (level >= 2) text[0] = `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
+    const kind = r.kind === "decay" ? "a decay" : KIND_WORD[r.kind] || "a reaction";
+    const text = [r.kind === "decay"
+      ? `Something you already have is not stable. It is ${kind}, and it only needs time.`
+      : `There is something here you can make with ${list.length === 1 ? "a single kind of ingredient" : list.length + " kinds of ingredient"}. It is ${kind}.`];
+    if (level >= 2) text[0] = r.kind === "decay"
+      ? `Put ${list.join(" and ")} on the bench and wait.`
+      : `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
     if (level >= 3) {
-      const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
-      const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
-        r.light && "switch the light on", r.pmin && `pressure of at least ${r.pmin >= 1 ? Math.round(r.pmin).toLocaleString("en-US") : r.pmin} atmospheres`].filter(Boolean);
-      text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
+      if (r.kind === "decay") text.push(`Its half-life is ${fmtSpan(r.half_life)}, so pick a wait of about that length or longer.`);
+      else {
+        const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
+        const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
+          r.light && "switch the light on", r.pmin && `pressure of at least ${r.pmin >= 1 ? Math.round(r.pmin).toLocaleString("en-US") : r.pmin} atmospheres`].filter(Boolean);
+        text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
+      }
     }
     return { id: r.id, level, text: text.join(" "), max: level >= 3 };
   }
@@ -692,27 +720,32 @@ if (typeof module !== "undefined") module.exports = Engine;
   }
 
   // One pop-up per discovery; closing it sends the item down to the shelf.
+  // One pop-up for everything a single action discovered. Each item flies to its own place on the shelf.
   function celebrate(ids, extras) {
     if (!ids.length) return;
-    const [id, ...rest] = ids;
     const box = $("#discovery");
-    const item = DATA.items[id];
-    const badge = chip(id, 1, null, item.name);
-    badge.tabIndex = -1;
-    const title = el("h2", null, "New discovery!");
+    const badges = ids.map((id) => {
+      const b = chip(id, 1, null, DATA.items[id].name);
+      b.tabIndex = -1;
+      return b;
+    });
+    const title = el("h2", null, ids.length > 1 ? "New discoveries!" : "New discovery!");
     title.id = "dtitle";
     const go = el("button", "go", "Add to ingredients");
     go.type = "button";
     let from;
-    const leave = () => { from = badge.getBoundingClientRect(); box.close(); };
+    const leave = () => { from = badges.map((b) => b.getBoundingClientRect()); box.close(); };
     go.onclick = leave;
     box.oncancel = (e) => { e.preventDefault(); leave(); };
     box.onclose = async () => {
-      await fly(id, from);
-      celebrate(rest, extras);
+      for (const [i, id] of ids.entries()) await fly(id, from[i]);
     };
-    box.replaceChildren(title, el("p", null, `Congratulations, you made ${item.name}.`), badge, el("p", null, item.blurb), ...explain(id),
-      ...(rest.length ? [] : extras.map((t) => el("p", "news", t))), go);
+    box.replaceChildren(title,
+      el("p", null, `Congratulations, you made ${ids.map((id) => DATA.items[id].name).join(" and ")}.`),
+      ...ids.flatMap((id, i) => [badges[i], el("p", null, DATA.items[id].blurb),
+        // Items from the same reaction share one explanation.
+        ...(i && howMade(id).every((r) => howMade(ids[i - 1]).includes(r)) ? [] : explain(id))]),
+      ...extras.map((t) => el("p", "news", t)), go);
     box.showModal();
     go.focus({ preventScroll: true });
     box.scrollTop = 0;
@@ -870,7 +903,8 @@ if (typeof module !== "undefined") module.exports = Engine;
     };
     if (reaction) {
       if (!save.done.includes(reaction.id)) save.done.push(reaction.id);
-      for (const id of Object.keys(reaction.outputs)) {
+      // A reaction with real alternatives teaches all of them, even though only one happened this time.
+      for (const id of (reaction.branches || [reaction]).flatMap((b) => Object.keys(b.outputs))) {
         if (DISC.has(id) && !save.found.includes(id)) {
           save.found.push(id);
           news.push(`Discovered: ${DATA.items[id].name}`);
@@ -915,7 +949,7 @@ if (typeof module !== "undefined") module.exports = Engine;
       const made = Object.keys(out.reaction.outputs).map((k) => DATA.items[k].name).join(" and ");
       const found = discovering(() => record(out.reaction));
       const split = out.reaction.chosen
-        ? ` This one can go either way. This time it gave ${made}: ${Math.round(out.reaction.chosen.share * 100)}% of the time it does.` : "";
+        ? ` This one can go either way. This time it gave ${made}, which happens ${Math.round(out.reaction.chosen.share * 100)}% of the time. The other outcome is ${out.reaction.branches.filter((b) => b !== out.reaction.chosen).map((b) => Object.keys(b.outputs).map((k) => DATA.items[k].name).join(" and ")).join(" or ")}.` : "";
       report(made, out.reaction.note + split, { ok: true, reaction: out.reaction, quality: out.quality, news: found.news });
       render();
       found.show();
