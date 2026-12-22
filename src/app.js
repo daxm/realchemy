@@ -220,6 +220,7 @@
     const news = action();
     const fresh = shelfIds().filter((k) => !before.has(k) && save.found.includes(k));
     if (fresh.length) {
+      bench = {}; // A discovery leaves a clean crucible for the next experiment.
       fresh.forEach((k) => arriving.add(k));
       inShelf.reset();
     }

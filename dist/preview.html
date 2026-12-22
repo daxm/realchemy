@@ -92,6 +92,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
     <section id="lab">
       <details class="panel" id="p-bench" open><summary><h3>Crucible</h3><small id="benchsum"></small></summary>
         <div id="bench" aria-label="Crucible. Tap an item to remove it."></div>
+        <div class="row"><button type="button" id="clear">Empty crucible</button></div>
       </details>
       <details class="panel" id="p-shelf" open><summary><h3>Ingredients</h3><small id="shelfsum"></small></summary>
         <div class="filter" id="shelffilter"></div>
@@ -109,7 +110,6 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
         <button type="button" id="react">React</button>
         <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="3155760000">100 years</option></select>
         <button type="button" id="wait">Wait</button>
-        <button type="button" id="clear">Empty</button>
       </div>
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
     </section>
@@ -460,6 +460,7 @@ if (typeof module !== "undefined") module.exports = Engine;
     const news = action();
     const fresh = shelfIds().filter((k) => !before.has(k) && save.found.includes(k));
     if (fresh.length) {
+      bench = {}; // A discovery leaves a clean crucible for the next experiment.
       fresh.forEach((k) => arriving.add(k));
       inShelf.reset();
     }
