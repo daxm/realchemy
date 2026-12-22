@@ -32,6 +32,7 @@ Open:
 - `Engine.matches()` now searches name, symbol, element symbol and element name. The user was never asked, so they may want to change it.
 - On an iPhone-width screen the Molecules and Materials filter buttons wrap onto a second line.
 - Press-and-hold has only been tested with a simulated mouse.
+- O2 is on the shelf early only with the "Free gifts" setting on (off by default; item field `bonus`). Leaf, yeast and enzymes are still automatic gifts because nothing else makes them.
 - A Hint button (`Engine.hint`) suggests the smallest written reaction the player can make but has not found, then falls back to table captures, decays and atoms among the 120 most recently found nuclei (lightest product first). Three levels: kind, ingredients, conditions.
 
 ## Running it

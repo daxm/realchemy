@@ -31,6 +31,10 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/p
     if (await page.isVisible("#discovery")) await page.click("#discovery .go");
     return page.textContent("#result h2");
   };
+  // Free oxygen is off by default; turn it on so water can be made early.
+  await page.click('[data-view="hall"]');
+  await page.click("#gifts");
+  await page.click('[data-view="lab"]');
   const log = [];
   log.push(await run(["Up quark", "Up quark", "Down quark"], 11.7));
   log.push(await run(["Up quark", "Down quark", "Down quark"], 11.7));

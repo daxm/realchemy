@@ -36,8 +36,9 @@ ITEMS = {
     "H": item("H", "Hydrogen atom", 0, 1, 1, "A proton holding one electron.", None, "atom", "H"),
     "He": item("He", "Helium atom", 0, 4, 2, "A noble gas. It bonds with almost nothing.", None, "atom", "He"),
     "H2": item("H\u2082", "Hydrogen gas", 0, 2, 2, "Two hydrogen atoms sharing their electrons.", None, "molecule", "H"),
-    "O2": item("O\u2082", "Oxygen gas", 0, 32, 16, "A flask of it is a gift once you make hydrogen gas. Later you can make it from oxygen atoms.",
-               None, "molecule", "O", None, "H2"),
+    # "bonus": on the shelf early only if the player turns on free gifts.
+    "O2": dict(item("O\u2082", "Oxygen gas", 0, 32, 16, "Two oxygen atoms sharing their electrons. What you breathe.",
+                    None, "molecule", "O"), bonus="H2"),
     "H2O": item("H\u2082O", "Water", 0, 18, 10, "Two hydrogens bonded to one oxygen.", None, "molecule"),
     # Particles thrown off by reactions. They land on the bench, and finding one counts as a discovery.
     "gamma": item("\u03b3", "Gamma ray", 0, 0, 0, "A photon: a packet of light with no mass and no charge, energetic enough to come from a nucleus.", 0, "particle"),

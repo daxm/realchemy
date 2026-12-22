@@ -12,10 +12,11 @@
   const DISCOVERABLE = Object.keys(DATA.items).filter((k) => DATA.items[k].shelf && !DATA.items[k].gift);
   const DISC = new Set(DISCOVERABLE);
   const GIFTS = Object.keys(DATA.items).filter((k) => DATA.items[k].gift);
+  const BONUS = Object.keys(DATA.items).filter((k) => DATA.items[k].bonus);
   const isNucleus = (id) => !!DATA.items[id].nuc;
   const NUCLEI = DISCOVERABLE.filter(isNucleus).length;
 
-  const fresh = () => ({ found: [], badges: [], done: [], sandbox: false });
+  const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false });
   // Older saves used other names for two decays.
   const ALIAS = { ndecay: "decay|n|B-", tdecay: "decay|t|B-" };
   const clean = (s) => ({
@@ -23,6 +24,7 @@
     badges: (s.badges || []).filter((k) => DATA.badges.some((b) => b.id === k)),
     done: [...new Set((s.done || []).map((k) => ALIAS[k] || k))].filter((k) => Engine.reactionById(DATA, k)),
     sandbox: !!s.sandbox,
+    gifts: !!s.gifts,
   });
   let save = fresh();
   try { save = clean(JSON.parse(localStorage.getItem(KEY)) || {}); } catch (_) {}
@@ -49,7 +51,7 @@
     [1.5e7, "Sun's core"], [1.5e8, "fusion reactor"], [8e8, "a few minutes after the Big Bang"],
     [1e11, "first second"], [3e12, "quark soup"]];
   const P_MARKS = [[1e-10, "hard vacuum"], [1e-4, "thin gas"], [1, "air"], [1e3, "ocean trench"],
-    [1e7, "giant planet's core"], [1e9, "star's core"]];
+    [1e7, "giant planet's core"], [1e9, "star's core"], [1e17, "dying giant's core"], [1e25, "supernova"]];
   const fmtP = (p) => (p >= 0.01 && p < 1e5 ? +p.toPrecision(2) : p.toExponential(0).replace("e+", "\u00d710^").replace("e-", "\u00d710^-")) + " atm";
 
   function dials() {
@@ -67,7 +69,8 @@
 
   const shelfIds = () => save.sandbox
     ? [...STARTERS, ...DISCOVERABLE, ...GIFTS]
-    : [...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift))];
+    : [...new Set([...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift)),
+      ...(save.gifts ? BONUS.filter((g) => save.found.includes(DATA.items[g].bonus)) : [])])];
 
   // Reactions the player has actually done that produce this item.
   const done = () => save.done.map((id) => Engine.reactionById(DATA, id)).filter(Boolean);
@@ -303,6 +306,8 @@
     if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
     renderShelf();
     $("#sparkwrap").hidden = !save.found.includes("H2") && !save.sandbox;
+    $("#gifts").setAttribute("aria-pressed", save.gifts);
+    $("#gifts").textContent = save.gifts ? "Free gifts: on" : "Free gifts: off";
     $("#sandbox").setAttribute("aria-pressed", save.sandbox);
     $("#sandbox").textContent = save.sandbox ? "Sandbox: on" : "Sandbox: off";
     $("#count").textContent = `${save.badges.length}/${DATA.badges.length}`;
@@ -404,7 +409,7 @@
         if (DISC.has(id) && !save.found.includes(id)) {
           save.found.push(id);
           news.push(`Discovered: ${DATA.items[id].name}`);
-          if (id === "H2") news.push("Unlocked: the spark, current and light switches, and a flask of oxygen");
+          if (id === "H2") news.push(`Unlocked: the spark, current and light switches${save.gifts ? ", and a free flask of oxygen" : ""}`);
           const gifts = GIFTS.filter((g) => DATA.items[g].gift === id && id !== "H2");
           if (gifts.length) news.push(`Unlocked: ${gifts.map((g) => DATA.items[g].name).join(" and ")}`);
         }
@@ -528,6 +533,7 @@
       condSummary();
     };
   }
+  $("#gifts").onclick = () => { save.gifts = !save.gifts; persist(); render(); };
   $("#sandbox").onclick = () => { save.sandbox = !save.sandbox; persist(); render(); };
   $("#temp").oninput = $("#press").oninput = dials;
 

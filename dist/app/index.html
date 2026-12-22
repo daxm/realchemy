@@ -25,7 +25,7 @@ button:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #000a}
 :focus-visible{outline:3px solid var(--verd);outline-offset:2px}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 nav button{font-family:var(--display);font-size:14px}
-nav button[aria-pressed=true],#sparkwrap button[aria-pressed=true],#sandbox[aria-pressed=true],.filter button[aria-pressed=true]{background:linear-gradient(var(--brass2),var(--copper));color:var(--dark);font-weight:700;box-shadow:0 0 10px #ffb34766,inset 0 1px 0 #fff6}
+nav button[aria-pressed=true],#sparkwrap button[aria-pressed=true],#sandbox[aria-pressed=true],#gifts[aria-pressed=true],.filter button[aria-pressed=true]{background:linear-gradient(var(--brass2),var(--copper));color:var(--dark);font-weight:700;box-shadow:0 0 10px #ffb34766,inset 0 1px 0 #fff6}
 section{display:flex;flex-direction:column;gap:14px}
 [hidden]{display:none!important}
 #bench{min-height:120px;border:4px solid var(--copper);border-radius:12px 12px 60px 60px;background:linear-gradient(#120e0a,#231910);box-shadow:0 0 0 2px var(--dark),0 0 0 4px #7a5320,inset 0 -26px 40px #ff8a1f55,inset 0 0 22px #000b;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center;padding:12px}
@@ -123,7 +123,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
         <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
           <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
         <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
-          <input type="range" id="press" min="-10" max="12" step="0.25" value="0"><small id="pnote"></small></div>
+          <input type="range" id="press" min="-10" max="27" step="0.25" value="0"><small id="pnote"></small></div>
         <div class="row" id="sparkwrap" hidden>
           <button type="button" id="spark" aria-pressed="false">Spark: off</button>
           <button type="button" id="elec" aria-pressed="false">Current: off</button>
@@ -145,6 +145,9 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
     </section>
     <section id="hall" hidden>
       <h2>Trophy shelf</h2><div id="trophies" style="display:flex;flex-direction:column;gap:14px"></div>
+      <h2>Free gifts</h2>
+      <p>Off, you earn everything yourself. On, you get a flask of oxygen gas once you make hydrogen gas, so you can try water early.</p>
+      <div class="row"><button type="button" id="gifts" aria-pressed="false">Free gifts: off</button></div>
       <h2>Sandbox</h2>
       <p>Switch this on to have every ingredient on the shelf from the start: all the elements, every isotope, compounds and materials. Your discoveries and seals still count, so it is best saved for exploring after you have played through once.</p>
       <div class="row"><button type="button" id="sandbox" aria-pressed="false">Sandbox: off</button></div>
