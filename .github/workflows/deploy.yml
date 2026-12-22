@@ -1,0 +1,33 @@
+name: Deploy to daxm.net
+
+# Every push to main tells cPanel to pull the repo and run .cpanel.yml,
+# which copies dist/app into public_html/realchemy.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CPANEL_HOST: daxm.net
+      CPANEL_USER: daxm
+      REPO_ROOT: /home/daxm/repositories/realchemy
+      CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+    steps:
+      - name: Pull and deploy through the cPanel API
+        run: |
+          if [ -z "$CPANEL_TOKEN" ]; then
+            echo "::notice::CPANEL_TOKEN is not set yet, so nothing was deployed."
+            exit 0
+          fi
+          call() {
+            out=$(curl -sS --fail-with-body --get "https://$CPANEL_HOST:2083/execute/$1" \
+              -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
+              --data-urlencode "repository_root=$REPO_ROOT" "${@:2}")
+            echo "$out"
+            echo "$out" | grep -q '"status":1' || { echo "::error::cPanel call $1 failed"; exit 1; }
+          }
+          call VersionControl/update --data-urlencode "branch=main"
+          call VersionControlDeployment/create

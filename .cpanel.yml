@@ -1,0 +1,6 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/daxm/public_html/realchemy/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R dist/app/. $DEPLOYPATH
