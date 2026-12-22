@@ -68,6 +68,17 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
 @keyframes pop{from{transform:scale(.7);opacity:0}}
 @keyframes land{40%{transform:scale(1.18);box-shadow:0 0 0 8px #e2c36c99}}
 @media (prefers-reduced-motion:reduce){#discovery[open],.chip.landed{animation:none}}
+.panel{border:1px solid var(--brass);border-radius:8px;padding:0 10px}
+.panel>summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary::before{content:"\25B8";color:var(--brass)}
+.panel[open]>summary::before{content:"\25BE"}
+.panel>summary small{margin-left:auto;color:var(--soft);text-align:right}
+.panel[open]{padding-bottom:10px}
+.panel>:not(summary){margin-top:8px}
+.chip{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hint{font-size:13px;color:var(--soft);font-style:italic;text-align:center}
+#discovery details{text-align:left;margin-top:8px}
 </style>
 <dialog id="discovery" aria-labelledby="dtitle"></dialog>
 <div class="wrap">
@@ -79,12 +90,21 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
   </nav>
   <main>
     <section id="lab">
-      <div id="bench" aria-label="Crucible. Tap an item to remove it."></div>
-      <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
-        <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
-      <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
-        <input type="range" id="press" min="-10" max="12" step="0.25" value="0"><small id="pnote"></small></div>
-      <div class="row" id="sparkwrap" hidden><button type="button" id="spark" aria-pressed="false">Spark: off</button></div>
+      <details class="panel" id="p-bench" open><summary><h3>Crucible</h3><small id="benchsum"></small></summary>
+        <div id="bench" aria-label="Crucible. Tap an item to remove it."></div>
+      </details>
+      <details class="panel" id="p-shelf" open><summary><h3>Ingredients</h3><small id="shelfsum"></small></summary>
+        <div class="filter" id="shelffilter"></div>
+        <div id="shelf"></div>
+        <p class="hint">Tap to add. Press and hold to learn about it.</p>
+      </details>
+      <details class="panel" id="p-cond" open><summary><h3>Conditions</h3><small id="condsum"></small></summary>
+        <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
+          <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
+        <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
+          <input type="range" id="press" min="-10" max="12" step="0.25" value="0"><small id="pnote"></small></div>
+        <div class="row" id="sparkwrap" hidden><button type="button" id="spark" aria-pressed="false">Spark: off</button></div>
+      </details>
       <div class="row">
         <button type="button" id="react">React</button>
         <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="3155760000">100 years</option></select>
@@ -92,9 +112,6 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
         <button type="button" id="clear">Empty</button>
       </div>
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
-      <h3>Ingredients</h3>
-      <div class="filter" id="shelffilter"></div>
-      <div id="shelf"></div>
     </section>
     <section id="library" hidden>
       <h2>Elements</h2><div class="scroll"><div id="ptable"></div></div>

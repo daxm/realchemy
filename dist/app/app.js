@@ -149,16 +149,61 @@ if (typeof module !== "undefined") module.exports = Engine;
     $("#tnote").textContent = near(T(), T_MARKS);
     $("#pval").textContent = fmtP(P());
     $("#pnote").textContent = near(P(), P_MARKS);
+    condSummary();
+  }
+  // Keeps the settings readable while the section is folded away.
+  function condSummary() {
+    $("#condsum").textContent = `${Engine.fmtT(T())}, ${fmtP(P())}${spark ? ", spark" : ""}`;
   }
 
   const shelfIds = () => [...STARTERS, ...save.found, ...(save.found.includes("H2") ? ["O2"] : [])];
+
+  // Reactions the player has actually done that produce this item.
+  const howMade = (id) => DATA.reactions.filter((r) => save.done.includes(r.id) && id in r.outputs);
+  function explain(id) {
+    return howMade(id).flatMap((r) => {
+      const d = el("details");
+      d.append(el("summary", null, "Equation and source"), el("p", "eq", equation(r)),
+        el("p", "src", `Energy released: ${r.energy || "locked into new particles"}. ${r.source}`));
+      return [el("p", null, r.note), d];
+    });
+  }
+
+  // Information pop-up for an ingredient you already have.
+  function about(id) {
+    const box = $("#discovery");
+    if (box.open) return;
+    box.onclose = box.oncancel = null;
+    const item = DATA.items[id];
+    const title = el("h2", null, item.name);
+    title.id = "dtitle";
+    const done = el("button", "go", "Close");
+    done.type = "button";
+    done.onclick = () => box.close();
+    box.replaceChildren(title, chip(id, 1, null, item.name), el("p", null, item.blurb), ...explain(id), done);
+    box.showModal();
+    box.scrollTop = 0;
+  }
+
+  // Tap does one thing; press-and-hold (or right-click) does another.
+  function holdable(node, onHold, onTap) {
+    let timer, held, x, y;
+    const cancel = () => clearTimeout(timer);
+    const fire = () => { cancel(); if (!held) { held = true; onHold(); } };
+    node.onpointerdown = (e) => { held = false; x = e.clientX; y = e.clientY; timer = setTimeout(fire, 500); };
+    // A moving finger means scrolling, not holding.
+    node.onpointermove = (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel(); };
+    node.onpointerup = node.onpointercancel = node.onpointerleave = cancel;
+    node.oncontextmenu = (e) => { e.preventDefault(); fire(); };
+    node.onclick = () => { if (!held) onTap(); held = false; };
+  }
 
   function chip(id, count, onClick, label) {
     const b = el("button", "chip " + (DATA.items[id].shelf || "elementary"));
     b.type = "button";
     b.append(el("b", null, sym(id)), el("span", null, count > 1 ? `${DATA.items[id].name} \u00d7${count}` : DATA.items[id].name));
     b.setAttribute("aria-label", label);
-    b.onclick = onClick;
+    if (onClick) holdable(b, () => about(id), onClick);
     return b;
   }
 
@@ -231,15 +276,17 @@ if (typeof module !== "undefined") module.exports = Engine;
       await fly(id, from);
       celebrate(rest, extras);
     };
-    box.replaceChildren(title, el("p", null, `Congratulations, you made ${item.name}.`), badge, el("p", null, item.blurb),
+    box.replaceChildren(title, el("p", null, `Congratulations, you made ${item.name}.`), badge, el("p", null, item.blurb), ...explain(id),
       ...(rest.length ? [] : extras.map((t) => el("p", "news", t))), go);
     box.showModal();
-    go.focus();
+    go.focus({ preventScroll: true });
+    box.scrollTop = 0;
   }
 
   // Scroll to the item's place on the shelf, then shrink it into that place.
   async function fly(id, from) {
     const target = () => $(`#shelf [data-id="${id}"]`);
+    $("#p-shelf").open = true;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (from && target() && !still) {
       target().scrollIntoView({ block: "center", behavior: "smooth" });
@@ -285,6 +332,9 @@ if (typeof module !== "undefined") module.exports = Engine;
   function render() {
     $("#bench").replaceChildren(...Object.entries(bench).map(([id, n]) =>
       chip(id, n, () => { if (!--bench[id]) delete bench[id]; render(); }, `Remove one ${DATA.items[id].name}`)));
+    const total = Object.values(bench).reduce((a, b) => a + b, 0);
+    $("#benchsum").textContent = total ? Object.entries(bench).map(([k, n]) => (n > 1 ? `${n} ` : "") + sym(k)).join(" + ") : "empty";
+    $("#shelfsum").textContent = `${shelfIds().length} available`;
     if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
     renderShelf();
     $("#sparkwrap").hidden = !save.found.includes("H2");
@@ -433,6 +483,7 @@ if (typeof module !== "undefined") module.exports = Engine;
     spark = !spark;
     $("#spark").setAttribute("aria-pressed", spark);
     $("#spark").textContent = spark ? "Spark: on" : "Spark: off";
+    condSummary();
   };
   $("#temp").oninput = $("#press").oninput = dials;
 
@@ -460,6 +511,17 @@ if (typeof module !== "undefined") module.exports = Engine;
       $("#backupmsg").textContent = "That code didn't work. Paste the whole backup code and try again.";
     }
   };
+
+  const FOLDS = "realchemy-folds-v1";
+  let folded = [];
+  try { folded = JSON.parse(localStorage.getItem(FOLDS)) || []; } catch (_) {}
+  document.querySelectorAll(".panel").forEach((d) => {
+    d.open = !folded.includes(d.id);
+    d.ontoggle = () => {
+      folded = folded.filter((k) => k !== d.id).concat(d.open ? [] : [d.id]);
+      try { localStorage.setItem(FOLDS, JSON.stringify(folded)); } catch (_) {}
+    };
+  });
 
   dials();
   render();
