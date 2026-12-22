@@ -240,7 +240,7 @@ const Engine = (() => {
   const LOOSE = new Set(["gamma", "nu", "anu", "ep"]); // spare particles do not change what a nucleus can do
   function explainNothing(data, bench, c) {
     const ids = Object.keys(bench).filter((i) => !LOOSE.has(i));
-    if (!Object.keys(bench).length) return { text: "The bench is empty. Tap an ingredient to add it." };
+    if (!Object.keys(bench).length) return { text: "The bench is empty. Tap an ingredient to add it, or tap Hint for a suggestion." };
     if (ids.every((i) => i === "u" || i === "d")) {
       const n = (bench.u || 0) + (bench.d || 0);
       if (n < 3) return { text: "Protons and neutrons are made of three quarks. Add more." };
