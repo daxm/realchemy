@@ -424,6 +424,21 @@
   };
 
   const BADGE_FOR_DECAY = { "decay|n|B-": ["gone"], "decay|t|B-": ["patient"] };
+  // Each tap on Hint says a little more about the same suggestion. A new suggestion starts again at the first level.
+  let hinted = { id: null, level: 0 };
+  $("#hint").onclick = () => {
+    const have = new Set([...shelfIds(), ...STARTERS]);
+    const first = Engine.hint(DATA, have, save.found, 1);
+    if (!first) {
+      report("No hint to give", "Everything you can make from your ingredients, you have already made. Try new temperatures, a spark, current or light, or search the ingredients for something you have not combined yet.");
+      return;
+    }
+    const level = first.id === hinted.id ? Math.min(3, hinted.level + 1) : 1;
+    const h = Engine.hint(DATA, have, save.found, level);
+    hinted = { id: h.id, level };
+    report(`Hint ${level} of 3`, h.text + (level < 3 ? " Tap Hint again for more." : ""));
+  };
+
   $("#wait").onclick = () => {
     const seconds = +$("#span").value;
     const out = Engine.wait(DATA, bench, seconds);

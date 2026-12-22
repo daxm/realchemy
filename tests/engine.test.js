@@ -203,3 +203,15 @@ test("deuteron + deuteron splits between helium-3 + neutron and tritium + proton
   for (let i = 0; i < 2000; i++) counts[Engine.react(DATA, { d2: 2 }, { T: 2e8, P: 1 }).bench.he3 ? "a" : "b"]++;
   assert.ok(Math.abs(counts.a - 1000) < 150, JSON.stringify(counts));
 });
+
+test("hints lead a new player to quarks, then deepen, then move on once it is found", () => {
+  const have = new Set(["u", "d", "e"]);
+  const h1 = Engine.hint(DATA, have, [], 1), h3 = Engine.hint(DATA, have, [], 3);
+  assert.equal(h1.id, h3.id);
+  assert.match(h1.text, /nuclear/);
+  assert.match(Engine.hint(DATA, have, [], 2).text, /Up quark/);
+  assert.match(h3.text, /K/);
+  const next = Engine.hint(DATA, new Set(["u", "d", "e", "p", "n"]), ["p", "n"], 1);
+  assert.notEqual(next.id, h1.id);
+  assert.equal(Engine.hint(DATA, new Set(["u"]), [], 1), null);
+});

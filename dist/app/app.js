@@ -311,6 +311,31 @@ const Engine = (() => {
     return { bench: next, decayed, survived };
   }
 
+  // A nudge toward something the player can make with what they already have but has not found yet.
+  // Level 1 says what kind of thing it is, 2 names the ingredients, 3 adds the conditions.
+  const KIND_WORD = { nuclear: "a nuclear reaction", hadron: "a nuclear reaction", atomic: "an atom",
+    chemical: "a chemical reaction", mix: "a material" };
+  function hint(data, have, found, level = 1) {
+    const known = new Set(found);
+    const options = data.reactions.filter((r) => r.kind !== "decay"
+      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))
+      && Object.keys(r.outputs).some((o) => data.items[o] && !data.items[o].gift && !known.has(o)
+        && (data.items[o].shelf || nucOf(data, o))));
+    if (!options.length) return null;
+    options.sort((a, b) => size(a) - size(b));
+    const r = options[0];
+    const list = Object.entries(r.inputs).map(([k, n]) => (n > 1 ? `${n} \u00d7 ` : "") + data.items[k].name);
+    const text = [`There is something here you can make with ${list.length === 1 ? "a single kind of ingredient" : list.length + " kinds of ingredient"}. It is ${KIND_WORD[r.kind] || "a reaction"}.`];
+    if (level >= 2) text[0] = `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
+    if (level >= 3) {
+      const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
+      const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
+        r.light && "switch the light on", r.pmin && `pressure of at least ${r.pmin >= 1 ? Math.round(r.pmin).toLocaleString("en-US") : r.pmin} atmospheres`].filter(Boolean);
+      text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
+    }
+    return { id: r.id, level, text: text.join(" "), max: level >= 3 };
+  }
+
   // Does an item match what was typed in a search box? True keeps it on screen.
   // Looks at the name, the symbol (with or without raised digits), the element's symbol
   // and the element's name, so "iron", "Fe" and "56Fe" all find Iron-56.
@@ -322,7 +347,7 @@ const Engine = (() => {
     return [item.name, item.symbol, plain, item.element].some((s) => s && s.toLowerCase().includes(q));
   }
 
-  return { react, wait, quality, fmtT, fmtSpan, matches, expand, reactionById, capture, atom, decays, generated, nid };
+  return { react, wait, quality, fmtT, fmtSpan, matches, hint, expand, reactionById, capture, atom, decays, generated, nid };
 })();
 if (typeof module !== "undefined") module.exports = Engine;
 
@@ -752,6 +777,21 @@ if (typeof module !== "undefined") module.exports = Engine;
   };
 
   const BADGE_FOR_DECAY = { "decay|n|B-": ["gone"], "decay|t|B-": ["patient"] };
+  // Each tap on Hint says a little more about the same suggestion. A new suggestion starts again at the first level.
+  let hinted = { id: null, level: 0 };
+  $("#hint").onclick = () => {
+    const have = new Set([...shelfIds(), ...STARTERS]);
+    const first = Engine.hint(DATA, have, save.found, 1);
+    if (!first) {
+      report("No hint to give", "Everything you can make from your ingredients, you have already made. Try new temperatures, a spark, current or light, or search the ingredients for something you have not combined yet.");
+      return;
+    }
+    const level = first.id === hinted.id ? Math.min(3, hinted.level + 1) : 1;
+    const h = Engine.hint(DATA, have, save.found, level);
+    hinted = { id: h.id, level };
+    report(`Hint ${level} of 3`, h.text + (level < 3 ? " Tap Hint again for more." : ""));
+  };
+
   $("#wait").onclick = () => {
     const seconds = +$("#span").value;
     const out = Engine.wait(DATA, bench, seconds);
