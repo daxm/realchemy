@@ -407,6 +407,8 @@
       box.append(d);
     }
     news.forEach((n) => box.append(el("p", "news", n)));
+    // The result sits above the crucible, so bring it into view if the player is working further down.
+    box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   $("#react").onclick = () => {
