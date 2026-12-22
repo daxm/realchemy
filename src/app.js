@@ -82,22 +82,101 @@
       return b;
     });
     box.append(input, ...buttons);
-    return (id, known = true) =>
+    const matcher = (id, known = true) =>
       (!state.kind || kindOf(id) === state.kind) &&
       // Searching never reveals something not yet discovered.
       (!state.query.trim() || (known && Engine.matches(DATA.items[id], state.query)));
+    matcher.reset = () => { input.value = state.query = ""; buttons[0].onclick(); };
+    return matcher;
   }
   const inShelf = makeFilter($("#shelffilter"), KINDS.map(([k]) => k), "Search ingredients", () => renderShelf());
   const inThings = makeFilter($("#thingsfilter"), DISCOVERABLE.map(kindOf), "Search discoveries", () => renderCollection());
   const orEmpty = (nodes) => (nodes.length ? nodes : [el("p", "empty", "Nothing matches.")]);
 
+  // New items stay invisible on the shelf until their flight lands.
+  const arriving = new Set();
   function renderShelf() {
-    $("#shelf").replaceChildren(...orEmpty(shelfIds().filter((id) => inShelf(id)).map((id) =>
-      chip(id, 1, () => {
+    $("#shelf").replaceChildren(...orEmpty(shelfIds().filter((id) => inShelf(id)).map((id) => {
+      const c = chip(id, 1, () => {
         const total = Object.values(bench).reduce((a, b) => a + b, 0);
         if (total < 12) bench[id] = (bench[id] || 0) + 1;
         render();
-      }, `Add ${DATA.items[id].name}`))));
+      }, `Add ${DATA.items[id].name}`);
+      c.setAttribute("data-id", id);
+      if (arriving.has(id)) c.classList.add("arriving");
+      return c;
+    })));
+  }
+
+  // One pop-up per discovery; closing it sends the item down to the shelf.
+  function celebrate(ids, extras) {
+    if (!ids.length) return;
+    const [id, ...rest] = ids;
+    const box = $("#discovery");
+    const item = DATA.items[id];
+    const badge = chip(id, 1, null, item.name);
+    badge.tabIndex = -1;
+    const title = el("h2", null, "New discovery!");
+    title.id = "dtitle";
+    const go = el("button", "go", "Add to ingredients");
+    go.type = "button";
+    let from;
+    const leave = () => { from = badge.getBoundingClientRect(); box.close(); };
+    go.onclick = leave;
+    box.oncancel = (e) => { e.preventDefault(); leave(); };
+    box.onclose = async () => {
+      await fly(id, from);
+      celebrate(rest, extras);
+    };
+    box.replaceChildren(title, el("p", null, `Congratulations, you made ${item.name}.`), badge, el("p", null, item.blurb),
+      ...(rest.length ? [] : extras.map((t) => el("p", "news", t))), go);
+    box.showModal();
+    go.focus();
+  }
+
+  // Scroll to the item's place on the shelf, then shrink it into that place.
+  async function fly(id, from) {
+    const target = () => $(`#shelf [data-id="${id}"]`);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (from && target() && !still) {
+      target().scrollIntoView({ block: "center", behavior: "smooth" });
+      // Wait for the scroll to settle so we aim at the right spot.
+      for (let last = null, same = 0, i = 0; same < 4 && i < 90; i++) {
+        await new Promise(requestAnimationFrame);
+        const y = target().getBoundingClientRect().top;
+        same = y === last ? same + 1 : 0;
+        last = y;
+      }
+      const to = target().getBoundingClientRect();
+      const ghost = target().cloneNode(true);
+      ghost.classList.remove("arriving");
+      ghost.classList.add("flying");
+      Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` });
+      document.body.append(ghost);
+      const dx = from.left - to.left, dy = from.top - to.top;
+      const sx = from.width / to.width, sy = from.height / to.height;
+      await ghost.animate([
+        { transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` },
+        { transform: `translate(${dx * 0.6}px,${dy * 0.6 - 40}px) scale(${(sx + 1) / 2},${(sy + 1) / 2})`, offset: 0.35 },
+        { transform: "none" },
+      ], { duration: 800, easing: "cubic-bezier(.45,0,.3,1)" }).finished;
+      ghost.remove();
+    }
+    arriving.delete(id);
+    target()?.classList.remove("arriving");
+    target()?.classList.add("landed");
+  }
+
+  // Run something that may discover items, then celebrate whatever is new.
+  function discovering(action) {
+    const before = new Set(shelfIds());
+    const news = action();
+    const fresh = shelfIds().filter((k) => !before.has(k) && save.found.includes(k));
+    if (fresh.length) {
+      fresh.forEach((k) => arriving.add(k));
+      inShelf.reset();
+    }
+    return { news, show: () => celebrate(fresh, news.filter((n) => !n.startsWith("Discovered:"))) };
   }
 
   function render() {
@@ -213,7 +292,11 @@
     if (out.ok) {
       bench = out.bench;
       const made = Object.keys(out.reaction.outputs).map((k) => DATA.items[k].name).join(" and ");
-      report(made, out.reaction.note, { ok: true, reaction: out.reaction, quality: out.quality, news: record(out.reaction) });
+      const found = discovering(() => record(out.reaction));
+      report(made, out.reaction.note, { ok: true, reaction: out.reaction, quality: out.quality, news: found.news });
+      render();
+      found.show();
+      return;
     } else {
       const cold = out.why === "cold" && out.barrier && T() < 1e5;
       report("Nothing happens", out.text, { news: record(null, cold ? ["cold"] : []) });
@@ -226,10 +309,13 @@
     const out = Engine.wait(DATA, bench, seconds);
     bench = out.bench;
     if (out.decayed.length) {
-      let news = [];
-      for (const r of out.decayed) news = news.concat(record(r, [r.id === "ndecay" ? "gone" : "patient"]));
+      const found = discovering(() =>
+        out.decayed.flatMap((r) => record(r, [r.id === "ndecay" ? "gone" : "patient"])));
       const r = out.decayed[0];
-      report("Something decayed", r.note, { ok: true, reaction: r, news });
+      report("Something decayed", r.note, { ok: true, reaction: r, news: found.news });
+      render();
+      found.show();
+      return;
     } else if (out.survived.length) {
       const pct = out.survived[0].chance * 100;
       report("Still there", `It survived this time. The chance of decay over that wait was ${pct < 0.01 ? "under 0.01" : +pct.toPrecision(2)}%.`);

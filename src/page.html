@@ -56,7 +56,20 @@ summary{cursor:pointer;min-height:32px}
 .badge.got .seal{border:3px solid #5e1c14;background:var(--wax);color:var(--brass2)}
 progress{width:120px;accent-color:var(--brass);margin-right:6px}
 textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:8px;font-size:16px}
+#discovery{width:min(340px,calc(100vw - 32px));text-align:center;color:var(--ink);background:var(--leaf);border:4px double var(--brass);border-radius:14px;padding:20px}
+#discovery::backdrop{background:#2e2012a6}
+#discovery[open]{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+#discovery .chip{margin:14px auto;min-width:130px;min-height:100px;justify-content:center;transform-origin:center;pointer-events:none}
+#discovery .chip b{font-size:40px}
+#discovery button.go{width:100%;margin-top:12px;font:700 18px var(--display);background:linear-gradient(var(--brass2),var(--brass))}
+.chip.arriving{visibility:hidden}
+.chip.flying{position:fixed;margin:0;z-index:10;pointer-events:none;background:var(--leaf);transform-origin:top left}
+.chip.landed{animation:land .5s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes land{40%{transform:scale(1.18);box-shadow:0 0 0 8px #e2c36c99}}
+@media (prefers-reduced-motion:reduce){#discovery[open],.chip.landed{animation:none}}
 </style>
+<dialog id="discovery" aria-labelledby="dtitle"></dialog>
 <div class="wrap">
   <header><h1>ReAlchemy</h1><div>Seals <b id="count"></b></div></header>
   <nav aria-label="Rooms">

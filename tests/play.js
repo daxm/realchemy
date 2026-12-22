@@ -28,6 +28,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/p
     for (const n of names) await add(n);
     await heat(t);
     await page.click("#react");
+    if (await page.isVisible("#discovery")) await page.click("#discovery .go");
     return page.textContent("#result h2");
   };
   const log = [];
