@@ -766,10 +766,12 @@ if (typeof module !== "undefined") module.exports = Engine;
       // Wait for the scroll to settle so we aim at the right spot.
       for (let last = null, same = 0, i = 0; same < 4 && i < 90; i++) {
         await new Promise(requestAnimationFrame);
+        if (!target()) break; // The shelf was filtered or redrawn meanwhile.
         const y = target().getBoundingClientRect().top;
         same = y === last ? same + 1 : 0;
         last = y;
       }
+      if (!target()) { arriving.delete(id); return; }
       const to = target().getBoundingClientRect();
       const ghost = target().cloneNode(true);
       ghost.classList.remove("arriving");
