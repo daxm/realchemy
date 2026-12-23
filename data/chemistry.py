@@ -11,7 +11,8 @@ One per line:  id | name | equation | conditions | fact
                 light      needs light
                 cat:ID     a catalyst: it must be on the bench but is not used up
 Every equation is checked for balance when the game is built.
-This list leaves out poisons, toxic gases and explosives on purpose.
+This list leaves out poisons, toxic gases and explosives on purpose. The one exception, agreed with
+the user, is carbon monoxide, which the carbon family makes little sense without.
 Temperature windows are rounded for play and have not been checked against sources.
 """
 
@@ -22,6 +23,7 @@ O2|Oxygen gas|2 O -> O2|T2-4000|What your cells burn food with.
 S8|Sulfur crystals|8 S -> S8|T200-700|Eight sulfur atoms in a crown-shaped ring.
 
 # Oxides
+CO|Carbon monoxide|2 C + O2 -> 2 CO|T1100-3000|Carbon burning short of oxygen. It is poisonous and has no colour or smell, which is why homes have alarms for it. In furnaces it pulls oxygen out of iron ore.
 CO2|Carbon dioxide|C + O2 -> CO2|T900-2500 spark|What burning and breathing give off.
 MgO|Magnesium oxide|2 Mg + O2 -> 2 MgO|T750-3000 spark|The white ash of a burning magnesium ribbon.
 Al2O3|Alumina|4 Al + 3 O2 -> 2 Al2O3|T700-2500|Ruby and sapphire are this with a trace of impurity.
