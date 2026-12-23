@@ -14,7 +14,6 @@
   const GIFTS = Object.keys(DATA.items).filter((k) => DATA.items[k].gift);
   const BONUS = Object.keys(DATA.items).filter((k) => DATA.items[k].bonus);
   const isNucleus = (id) => !!DATA.items[id].nuc;
-  const NUCLEI = DISCOVERABLE.filter(isNucleus).length;
 
   const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false, folded: [] });
   // Older saves used other names for two decays.
@@ -178,6 +177,15 @@
     return (GROUPS[x][0] === "nucleus" || GROUPS[x][0] === "atom") ? place(a[0]) - place(b[0]) : a[1] - b[1];
   }).map(([id]) => id);
 
+  // Everything there is to get, and how much of it the player really has. Sandbox loans and free gifts
+  // of flasks don't count as found, so the score only moves when something is made or unlocked.
+  const EVERY = [...new Set([...STARTERS, ...DISCOVERABLE, ...GIFTS])];
+  function tally(kind) {
+    const have = new Set([...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift))]);
+    const all = EVERY.filter((id) => kindOf(id) === kind);
+    return `${all.filter((id) => have.has(id)).length}/${all.length}`;
+  }
+
   // Long lists show a page at a time. With no kind chosen and nothing typed, a heading starts each group,
   // and tapping it folds the group away. Folded items do not use up any of the page.
   function paged(ids, filter, redraw, make) {
@@ -188,12 +196,11 @@
     const nodes = [];
     if (grouped) {
       for (const [k, name] of GROUPS) {
-        const total = ids.filter((id) => kindOf(id) === k).length;
-        if (!total) continue;
+        const listed = ids.some((id) => kindOf(id) === k);
         const folded = save.folded.includes(k);
         const items = shown.filter((id) => kindOf(id) === k);
-        if (!folded && !items.length) break; // the page is full; "Show more" brings the rest
-        const head = el("button", "group", `${name} \u00b7 ${total}`);
+        if (!folded && listed && !items.length) break; // the page is full; "Show more" brings the rest
+        const head = el("button", "group", `${name} \u00b7 ${tally(k)}`);
         head.type = "button";
         head.setAttribute("aria-expanded", !folded);
         head.onclick = () => {
@@ -345,8 +352,7 @@
       return cell;
     }));
     const found_ = new Set(save.found);
-    const nucleiFound = save.found.filter(isNucleus).length;
-    $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${nucleiFound} of ${NUCLEI}. Unfound nuclei stay hidden.`;
+    $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${tally("nucleus").replace("/", " of ")}. Unfound nuclei stay hidden.`;
     // Undiscovered isotopes would be thousands of blanks, so only the ones you have found are listed.
     const listed = DISCOVERABLE.filter((id) => (found_.has(id) || !isNucleus(id)) && inThings(id, found_.has(id)));
     $("#things").replaceChildren(...paged(listed, inThings, renderCollection, (id) => {
