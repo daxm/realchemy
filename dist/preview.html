@@ -29,6 +29,9 @@ section{display:flex;flex-direction:column;gap:14px}
 .chip b{font-size:21px}.chip span{font-size:12px;color:var(--soft)}
 .chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--copper)}.chip.material{border-color:var(--soft);border-style:dashed}
 .more{width:100%}
+.groupbox{flex-basis:100%;grid-column:1/-1;max-height:45vh;overflow-y:auto;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 4px;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+.groupbox.scrolls{box-shadow:inset 0 -14px 12px -12px #000c}
+#things .groupbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #amountrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}#amountrow select{min-height:36px;padding:2px 8px}
 #sparkwrap button{font-size:15px}
 #shelf{display:flex;flex-wrap:wrap;gap:8px}
@@ -774,21 +777,20 @@ if (typeof module !== "undefined") module.exports = Engine;
   const KINDS = [["", "All"], ["elementary", "Elementary"], ["particle", "Particles"],
     ["nucleus", "Nuclei"], ["atom", "Atoms"], ["molecule", "Molecules"], ["material", "Materials"]];
   const kindOf = (id) => DATA.items[id].shelf || "elementary";
-  const PAGE = 120;
+  const STEP = 120;
   function makeFilter(box, kinds, label, redraw) {
-    const state = { query: "", kind: "", limit: PAGE };
+    const state = { query: "", kind: "" };
     const input = el("input");
     input.type = "search";
     input.placeholder = "Search";
     input.setAttribute("aria-label", label);
-    input.oninput = () => { state.query = input.value; state.limit = PAGE; redraw(); };
+    input.oninput = () => { state.query = input.value; redraw(); };
     const buttons = KINDS.filter(([k]) => !k || kinds.includes(k)).map(([kind, text]) => {
       const b = el("button", null, text);
       b.type = "button";
       b.setAttribute("aria-pressed", !kind);
       b.onclick = () => {
         state.kind = kind;
-        state.limit = PAGE;
         buttons.forEach((o) => o.setAttribute("aria-pressed", o === b));
         redraw();
       };
@@ -839,20 +841,40 @@ if (typeof module !== "undefined") module.exports = Engine;
     return `${all.filter((id) => have.has(id)).length}/${all.length}`;
   }
 
-  // Long lists show a page at a time. With no kind chosen and nothing typed, a heading starts each group,
-  // and tapping it folds the group away. Folded items do not use up any of the page.
+  // Each category scrolls inside its own box, filling in more as the reader nears the bottom.
+  // Where each box was left is remembered, because every tap redraws the lists.
+  const boxes = new Map();
+  function scrollBox(key, ids, make) {
+    const state = boxes.get(key) || { top: 0, count: STEP };
+    boxes.set(key, state);
+    // Something about to fly in has to be there to land on.
+    const last = ids.reduce((m, id, i) => (arriving.has(id) ? i : m), -1);
+    state.count = Math.max(state.count, last + 1);
+    const box = el("div", "groupbox");
+    box.append(...ids.slice(0, state.count).map(make));
+    box.onscroll = () => {
+      state.top = box.scrollTop;
+      if (state.count >= ids.length || box.scrollTop + box.clientHeight < box.scrollHeight - 200) return;
+      box.append(...ids.slice(state.count, state.count + STEP).map(make));
+      state.count += STEP;
+    };
+    // The box can only be scrolled once it is on the page.
+    queueMicrotask(() => {
+      box.scrollTop = state.top;
+      box.classList.toggle("scrolls", box.scrollHeight > box.clientHeight); // shades the bottom edge
+    });
+    return box;
+  }
+
+  // With no kind chosen and nothing typed, a heading starts each group, and tapping it folds the group away.
   function paged(ids, filter, redraw, make) {
     ids = byComplexity(ids);
     const grouped = !filter.state.kind && !filter.state.query.trim();
-    const open = grouped ? ids.filter((id) => !save.folded.includes(kindOf(id))) : ids;
-    const shown = open.slice(0, filter.state.limit);
     const nodes = [];
     if (grouped) {
       for (const [k, name, how] of GROUPS) {
-        const listed = ids.some((id) => kindOf(id) === k);
         const folded = save.folded.includes(k);
-        const items = shown.filter((id) => kindOf(id) === k);
-        if (!folded && listed && !items.length) break; // the page is full; "Show more" brings the rest
+        const items = ids.filter((id) => kindOf(id) === k);
         const head = el("button", "group", `${name} \u00b7 ${tally(k)}`);
         head.type = "button";
         head.setAttribute("aria-expanded", !folded);
@@ -874,14 +896,11 @@ if (typeof module !== "undefined") module.exports = Engine;
         const row = el("div", "grouphead");
         row.append(head, info);
         if (openHints.has(key)) row.append(el("p", "how", how));
-        nodes.push(row, ...items.map(make));
+        nodes.push(row);
+        if (!folded && items.length) nodes.push(scrollBox(key, items, make));
       }
-    } else nodes.push(...shown.map(make));
-    if (open.length > shown.length) {
-      const more = el("button", "more", `Show more (${shown.length} of ${open.length})`);
-      more.type = "button";
-      more.onclick = () => { filter.state.limit += PAGE; redraw(); };
-      nodes.push(more);
+    } else if (ids.length) {
+      nodes.push(scrollBox(`${redraw.name} ${filter.state.kind} ${filter.state.query}`, ids, make));
     }
     return orEmpty(nodes);
   }
@@ -1043,11 +1062,11 @@ if (typeof module !== "undefined") module.exports = Engine;
     if (save.done.length > notes.length) {
       const more = el("button", "more", `Show more (${notes.length} of ${save.done.length})`);
       more.type = "button";
-      more.onclick = () => { grimoireLimit += PAGE; renderCollection(); };
+      more.onclick = () => { grimoireLimit += STEP; renderCollection(); };
       $("#grimoire").append(more);
     }
   }
-  let grimoireLimit = PAGE;
+  let grimoireLimit = STEP;
 
   // Where each element sits in the long-form periodic table: [row, column].
   // Lanthanides and actinides go in two rows underneath, after a small gap.

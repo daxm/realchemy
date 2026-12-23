@@ -57,7 +57,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/p
 
   await page.click("#clear");
   await search("");
-  log.push(["shelf cards", await page.locator("#shelf .chip").count(), await page.isVisible("#shelf .more")]);
+  log.push(["shelf cards", await page.locator("#shelf .chip").count(), await page.locator("#shelf .groupbox").count()]);
   await page.click('[data-view="library"]');
   log.push(["table cells", await page.locator("#ptable .cell").count(), await page.textContent("#isocount")]);
   await page.screenshot({ path: `${shots}/collection.png`, fullPage: false });
