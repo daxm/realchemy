@@ -23,14 +23,14 @@ jobs:
             exit 0
           fi
           # The host's bot protection sometimes answers GitHub with a "verifying your request" page,
-          # so each call is tried up to five times.
+          # so each call is tried up to three times.
           call() {
-            for try in 1 2 3 4 5; do
+            for try in 1 2 3; do
               out=$(curl -sS --fail-with-body --get "https://$CPANEL_HOST:2083/execute/$1" \
                 -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
                 --data-urlencode "repository_root=$REPO_ROOT" "${@:2}") || true
               if echo "$out" | grep -q '"status":1'; then echo "$out"; return 0; fi
-              echo "Attempt $try of $1 failed."; sleep $((try * 10))
+              echo "Attempt $try of $1 failed."; if [ "$try" -lt 3 ]; then sleep $((try * 10)); fi
             done
             echo "$out" | head -c 600
             echo "::error::cPanel call $1 failed"; exit 1
