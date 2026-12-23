@@ -16,6 +16,7 @@ import elements  # noqa: E402
 import hazards  # noqa: E402
 import materials  # noqa: E402
 import nuclides  # noqa: E402
+import seals  # noqa: E402
 
 
 def item(symbol, name, q, b, l, blurb, mass=None, shelf=None, element=None, nuc=None, gift=None):
@@ -122,40 +123,6 @@ REACTIONS = [
        energy="484 kJ per 2 mol of water vapour", kind="chemical"),
 ]
 
-BADGES = [
-    dict(id="first_light", name="First Light", how="Make your first proton.", item="p",
-         fact="Protons are so stable that no decay has ever been observed."),
-    dict(id="heavy", name="Heavy Water, Light Work", how="Make a deuteron.", item="d2",
-         fact="Nearly all the deuterium that exists was made in the first few minutes after the Big Bang."),
-    dict(id="gone", name="Gone in Minutes", how="Watch a lone neutron decay.",
-         fact="Neutrons inside stable nuclei do not decay, which is why you are still here."),
-    dict(id="cold", name="Cold Shoulder", how="Try to fuse nuclei when it is far too cold.",
-         fact="Even the Sun's core relies on quantum tunnelling to get past the repulsion."),
-    dict(id="spark", name="Just Add Spark", how="Make water.", item="H2O",
-         fact="Rocket engines burning hydrogen and oxygen exhaust mostly steam."),
-    dict(id="noble", name="Keeps to Itself", how="Make a helium atom.", item="He",
-         fact="Helium was spotted in the Sun's spectrum before it was found on Earth."),
-    dict(id="patient", name="The Long Wait", how="Watch tritium decay.", secret=True,
-         fact="Tritium's steady glow lights some exit signs and watch dials."),
-    dict(id="stardust", name="Stardust", how="Make carbon-12.", item="12C",
-         fact="Nearly all the carbon in your body was made inside stars that died before the Sun formed."),
-    dict(id="iron_wall", name="The Iron Wall", how="Try to fuse nuclei past the point where fusion pays.", secret=True,
-         fact="Iron-peak nuclei are the most tightly bound. Fusing anything heavier costs energy, so stars cannot go further."),
-    dict(id="midas", name="Midas Touch", how="Make gold-197.", item="197Au",
-         fact="Much of Earth's gold was probably forged when neutron stars collided."),
-    dict(id="heavy_metal", name="Heavy Metal", how="Make uranium-238.", item="238U",
-         fact="Uranium-238 has a half-life of 4.5 billion years, about the age of the Earth."),
-    dict(id="bread_air", name="Bread from Air", how="Make ammonia.", item="NH3",
-         fact="The Haber process takes nitrogen from the air and feeds roughly half the people alive."),
-    dict(id="bronze", name="Apprentice", how="Discover 4 things.", tier=4, fact="The shelf is filling."),
-    dict(id="silver", name="Journeyman", how="Discover 8 things.", tier=8, fact="Over halfway to a dozen."),
-    dict(id="gold", name="Master", how="Discover 25 things.", tier=25, fact="A real collection now."),
-    dict(id="platinum", name="Sage", how="Discover 100 things.", tier=100, fact="A hundred pieces of how the world fits together."),
-    dict(id="mythril", name="Archivist", how="Discover 250 things.", tier=250, fact="Few people know this much of the chart of nuclides."),
-    dict(id="adamant", name="Grand Alchemist", how="Discover 500 things.", tier=500, fact="Half a thousand. The shelf groans."),
-    dict(id="philosopher", name="Philosopher's Stone", how="Discover 1,000 things.", tier=1000,
-         fact="Not gold from lead, but something better: a feel for how everything is built."),
-]
 
 # ---- Everything below is generated from the tables and lists in this folder. ----
 SUB = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
@@ -274,13 +241,21 @@ def add_materials():
                 raise SystemExit(f"{r['id']}: unknown item {k}")
 
 
+def check_seals():
+    for s in seals.SEALS:
+        for k in s.get("items", []) + ([s["item"]] if "item" in s else []):
+            if (k not in ITEMS or ITEMS[k]["gift"]) and not re.fullmatch(r"\d+[A-Z][a-z]?", k):
+                raise SystemExit(f"seal {s['id']}: {k} can never be found")
+
+
 def build():
     add_atoms()
     add_chemistry()
     add_materials()
     for k, warning in hazards.HAZARDS.items():
         ITEMS[k]["hazard"] = warning  # an unknown id stops the build here
-    return dict(items=ITEMS, reactions=REACTIONS, badges=BADGES,
+    check_seals()
+    return dict(items=ITEMS, reactions=REACTIONS, badges=seals.SEALS,
                 elements=[[e[0], e[1]] for e in elements.ELEMENTS], nuclides=NUCLIDES)
 
 

@@ -269,3 +269,14 @@ test("atoms carry their atomic number and weight", () => {
   assert.deepStrictEqual(atom("Cl"), [17, "35.45"]);
   assert.deepStrictEqual(atom("Tc"), [43, "[97]"]);
 });
+
+test("every seal can be earned and has a unique id", () => {
+  assert.strictEqual(new Set(DATA.badges.map((b) => b.id)).size, DATA.badges.length);
+  for (const b of DATA.badges) {
+    for (const id of b.items || (b.item ? [b.item] : [])) assert.ok(DATA.items[id], `${b.id}: ${id} exists`);
+    if (b.kind) {
+      const most = Object.values(DATA.items).filter((i) => i.shelf === b.kind && !i.gift).length;
+      assert.ok(b.tier <= most, `${b.id}: needs ${b.tier} of ${most}`);
+    }
+  }
+});

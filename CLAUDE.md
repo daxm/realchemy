@@ -9,10 +9,11 @@ Use git in whatever manner makes the most sense for this project, including comm
 ## Working on the code
 
 - Where the content lives (all under `data/`, `data.json` and `dist/` are generated):
-  - `gen_data.py`: hand-written particles, nuclear steps (proton, deuteron, pp chain, triple-alpha) and badges
+  - `gen_data.py`: hand-written particles, nuclear steps (proton, deuteron, pp chain, triple-alpha)
   - `elements.py`: the 118 elements with a fact each
   - `chemistry.py`: compounds as balanced equations with conditions (balance is checked when generating)
   - `hazards.py`: warning text for dangerous items (radioactivity is worked out in `src/app.js`)
+  - `seals.py`: the seals and what earns each one
   - `materials.py`: alloys, minerals, glass, cement and other mixtures, plus the living helpers (yeast, enzymes, leaf)
   - `nuclides.py` and `source/`: the isotope table, read from the unchanged IAEA files (AME2020, NUBASE2020)
 - Nuclear reactions are NOT stored. `src/engine.js` works out captures, decays and atom formation at run time from the isotope table (about 3,400 nuclei). Item ids for isotopes look like `56Fe`; six old ids (`p`, `n`, `d2`, `t`, `he3`, `he4`) are kept.

@@ -452,23 +452,37 @@
     return [7, z - 100];
   }
 
+  // How far along a seal is: [have, needed], or null for the ones that are a single moment.
+  function progress(b) {
+    if (b.items) return [b.items.filter((k) => save.found.includes(k)).length, b.items.length];
+    if (b.tier) return [save.found.filter((k) => !b.kind || kindOf(k) === b.kind).length, b.tier];
+    return null;
+  }
+
   function renderTrophies() {
-    $("#trophies").replaceChildren(...DATA.badges.map((b) => {
-      const got = save.badges.includes(b.id);
-      const card = el("div", "badge" + (got ? " got" : ""));
-      const hidden = b.secret && !got;
-      const text = el("div");
-      text.append(el("h3", null, hidden ? "Secret seal" : b.name),
-        el("p", null, got ? b.fact : hidden ? "Keep experimenting." : b.how));
-      if (b.tier && !got) {
-        const bar = el("progress");
-        bar.max = b.tier;
-        bar.value = Math.min(save.found.length, b.tier);
-        text.append(bar, el("small", null, `${bar.value} of ${b.tier}`));
-      }
-      card.append(el("span", "seal", got ? "\u2726" : hidden ? "?" : ""), text);
-      return card;
-    }));
+    const nodes = [];
+    for (const group of new Set(DATA.badges.map((b) => b.group))) {
+      const list = DATA.badges.filter((b) => b.group === group);
+      const earned = list.filter((b) => save.badges.includes(b.id)).length;
+      nodes.push(el("h3", "sealgroup", `${group} \u00b7 ${earned}/${list.length}`), ...list.map((b) => {
+        const got = save.badges.includes(b.id);
+        const card = el("div", "badge" + (got ? " got" : ""));
+        const hidden = b.secret && !got;
+        const text = el("div");
+        text.append(el("h3", null, hidden ? "Secret seal" : b.name),
+          el("p", null, got ? b.fact : hidden ? "Keep experimenting." : b.how));
+        const p = !got && progress(b);
+        if (p && p[1] > 1) {
+          const bar = el("progress");
+          bar.max = p[1];
+          bar.value = Math.min(p[0], p[1]);
+          text.append(bar, el("small", null, `${bar.value} of ${p[1]}`));
+        }
+        card.append(el("span", "seal", got ? "\u2726" : hidden ? "?" : ""), text);
+        return card;
+      }));
+    }
+    $("#trophies").replaceChildren(...nodes);
   }
 
   // Record discoveries and return anything newly earned.
@@ -493,7 +507,7 @@
       }
     }
     DATA.badges.filter((b) => b.item && save.found.includes(b.item)).forEach((b) => earn(b.id));
-    DATA.badges.filter((b) => b.tier && save.found.length >= b.tier).forEach((b) => earn(b.id));
+    DATA.badges.filter((b) => { const p = progress(b); return p && p[0] >= p[1]; }).forEach((b) => earn(b.id));
     extra.forEach(earn);
     persist();
     return news;
@@ -651,6 +665,7 @@
   });
 
   dials();
+  record(null); // Seals added since the player last visited are awarded for what they already have.
   render();
   idle();
 })();
