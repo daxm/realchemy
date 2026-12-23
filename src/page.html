@@ -31,7 +31,12 @@ section{display:flex;flex-direction:column;gap:14px}
 #amountrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}#amountrow select{min-height:36px;padding:2px 8px}
 #sparkwrap button{font-size:15px}
 #shelf{display:flex;flex-wrap:wrap;gap:8px}
-.group{flex-basis:100%;grid-column:1/-1;margin:6px 0 0;min-height:40px;text-align:left;background:none;box-shadow:none;border:0;border-radius:0;padding:4px 0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);border-bottom:1px solid #7a5320}
+.grouphead{flex-basis:100%;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;margin:6px 0 0;border-bottom:1px solid #7a5320}
+.grouphead .how{flex-basis:100%;margin:0 0 8px;color:var(--soft);font-style:italic}
+.info{width:44px;min-height:44px;padding:0;background:none;box-shadow:none;border:0;position:relative;font:italic 700 17px Alegreya,Georgia,serif;color:var(--amber)}
+.info::before{content:"";position:absolute;inset:11px;border:1px solid var(--brass);border-radius:50%}
+.info[aria-expanded=true]::before{background:#b98a3a55}
+.group{flex:1;min-height:44px;text-align:left;background:none;box-shadow:none;border:0;border-radius:0;padding:4px 0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 .group::before{content:"\25BE  ";white-space:pre}.group[aria-expanded=false]::before{content:"\25B8  "}
 .filter{display:flex;flex-wrap:wrap;gap:6px}
 .filter input{flex-basis:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:6px 10px}

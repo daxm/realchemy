@@ -611,8 +611,17 @@ if (typeof module !== "undefined") module.exports = Engine;
   const orEmpty = (nodes) => (nodes.length ? nodes : [el("p", "empty", "Nothing matches.")]);
   // Simplest first: quarks and electrons, then particles, nuclei, atoms, molecules, materials.
   // Inside a group, nuclei and atoms run in the order of the periodic table; the rest keep the order they were found in.
-  const GROUPS = [["elementary", "Elementary"], ["particle", "Particles"], ["nucleus", "Nuclei"], ["atom", "Atoms"],
-    ["molecule", "Molecules"], ["material", "Materials"]];
+  // Each group: its kind, its heading, and the hint behind its "i" button.
+  const GROUPS = [
+    ["elementary", "Elementary", "You start with these. Nothing makes them; they make everything else."],
+    ["particle", "Particles", "Quarks cooling from enormous heat lock together in threes. Others fly out of nuclear reactions and decays."],
+    ["nucleus", "Nuclei", "Protons, neutrons and nuclei join in great heat (neutrons join at any temperature). Unstable ones change if you wait."],
+    ["atom", "Atoms", "A nucleus, as many electrons as it has protons, and gentle heat."],
+    ["molecule", "Molecules", "Atoms join in the right numbers. Some need flame heat, a spark, electricity or light."],
+    ["material", "Materials", "Mix atoms and molecules, often hot enough to melt them. Some need living helpers."],
+  ];
+  // Hints left open, per list. Not saved: each visit starts tidy.
+  const openHints = new Set();
   const rank = (id) => GROUPS.findIndex(([k]) => k === kindOf(id));
   const place = (id) => {
     const it = DATA.items[id];
@@ -642,7 +651,7 @@ if (typeof module !== "undefined") module.exports = Engine;
     const shown = open.slice(0, filter.state.limit);
     const nodes = [];
     if (grouped) {
-      for (const [k, name] of GROUPS) {
+      for (const [k, name, how] of GROUPS) {
         const listed = ids.some((id) => kindOf(id) === k);
         const folded = save.folded.includes(k);
         const items = shown.filter((id) => kindOf(id) === k);
@@ -656,7 +665,19 @@ if (typeof module !== "undefined") module.exports = Engine;
           renderShelf();
           renderCollection();
         };
-        nodes.push(head, ...items.map(make));
+        const key = `${redraw.name} ${k}`;
+        const info = el("button", "info", "i");
+        info.type = "button";
+        info.setAttribute("aria-label", `How ${name.toLowerCase()} are made`);
+        info.setAttribute("aria-expanded", openHints.has(key));
+        info.onclick = () => {
+          if (!openHints.delete(key)) openHints.add(key);
+          redraw();
+        };
+        const row = el("div", "grouphead");
+        row.append(head, info);
+        if (openHints.has(key)) row.append(el("p", "how", how));
+        nodes.push(row, ...items.map(make));
       }
     } else nodes.push(...shown.map(make));
     if (open.length > shown.length) {
