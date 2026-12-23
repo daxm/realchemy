@@ -253,3 +253,11 @@ test("hints aim for the lowest element not yet reached, ahead of carbon chemistr
   assert.ok(made.some((o) => /Li$/.test(o)), made.join());
   assert.ok(!made.some((o) => ["methane", "CO2", "CO"].includes(o)), made.join());
 });
+
+test("hazardous gases can be made and carry a warning", () => {
+  const made = (inputs) => DATA.reactions.some((r) => inputs in r.outputs);
+  for (const id of ["Cl2", "F2", "O3", "SO2", "H2S", "NO", "NO2", "CO"]) {
+    assert.ok(made(id), `${id} has a recipe`);
+    assert.ok(DATA.items[id].hazard, `${id} has a warning`);
+  }
+});

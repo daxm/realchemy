@@ -11,8 +11,8 @@ One per line:  id | name | equation | conditions | fact
                 light      needs light
                 cat:ID     a catalyst: it must be on the bench but is not used up
 Every equation is checked for balance when the game is built.
-This list leaves out poisons, toxic gases and explosives on purpose. The one exception, agreed with
-the user, is carbon monoxide, which the carbon family makes little sense without.
+Dangerous substances from ordinary textbook chemistry are included, each with a warning in hazards.py.
+Explosives, chemical weapons, cyanides and recipes for accidents with household products stay out.
 Temperature windows are rounded for play and have not been checked against sources.
 """
 
@@ -20,10 +20,17 @@ COMPOUNDS = """
 # Gases and elements joined to themselves
 N2|Nitrogen gas|2 N -> N2|T2-6000|Held by a triple bond, one of the strongest there is. Most of the air.
 O2|Oxygen gas|2 O -> O2|T2-4000|What your cells burn food with.
+Cl2|Chlorine gas|2 Cl -> Cl2|T2-1500|A yellow-green gas. In small doses it keeps drinking water safe.
+F2|Fluorine gas|2 F -> F2|T2-1500|A pale gas, the most eager of all elements to react.
+O3|Ozone|3 O2 -> 2 O3|T150-400 light|Ultraviolet light makes it high up, forming the ozone layer.
 S8|Sulfur crystals|8 S -> S8|T200-700|Eight sulfur atoms in a crown-shaped ring.
 
 # Oxides
 CO|Carbon monoxide|2 C + O2 -> 2 CO|T1100-3000|Carbon burning short of oxygen. It is poisonous and has no colour or smell, which is why homes have alarms for it. In furnaces it pulls oxygen out of iron ore.
+SO2|Sulfur dioxide|S + O2 -> SO2|T500-2000 spark|The sharp smell of a struck match. Volcanoes pour it out.
+NO|Nitric oxide|N2 + O2 -> 2 NO|T2000-3500 spark|Lightning forces the air's nitrogen and oxygen together, feeding the soil. Your body also uses a trace as a signal.
+NO2|Nitrogen dioxide|2 NO + O2 -> 2 NO2|T270-420|Nitric oxide turns into it on meeting air.
+H2S|Hydrogen sulfide|H2 + S -> H2S|T500-900|Given off by volcanoes and rotting things.
 CO2|Carbon dioxide|C + O2 -> CO2|T900-2500 spark|What burning and breathing give off.
 MgO|Magnesium oxide|2 Mg + O2 -> 2 MgO|T750-3000 spark|The white ash of a burning magnesium ribbon.
 Al2O3|Alumina|4 Al + 3 O2 -> 2 Al2O3|T700-2500|Ruby and sapphire are this with a trace of impurity.

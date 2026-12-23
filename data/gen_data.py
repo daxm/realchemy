@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import chemistry  # noqa: E402
 import elements  # noqa: E402
+import hazards  # noqa: E402
 import materials  # noqa: E402
 import nuclides  # noqa: E402
 
@@ -275,6 +276,8 @@ def build():
     add_atoms()
     add_chemistry()
     add_materials()
+    for k, warning in hazards.HAZARDS.items():
+        ITEMS[k]["hazard"] = warning  # an unknown id stops the build here
     return dict(items=ITEMS, reactions=REACTIONS, badges=BADGES,
                 elements=[[e[0], e[1]] for e in elements.ELEMENTS], nuclides=NUCLIDES)
 

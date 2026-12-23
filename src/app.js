@@ -88,6 +88,26 @@
     });
   }
 
+  // Warnings: written ones from the data, plus radioactivity worked out from the isotope table.
+  // Elements with no stable isotope (bismuth is so nearly stable that it is left out).
+  const radioElement = (id) => {
+    const z = DATA.sym.indexOf(id) + 1;
+    return z === 43 || z === 61 || z >= 84;
+  };
+  function radiation(id) {
+    const item = DATA.items[id];
+    if (item.shelf === "atom") {
+      return radioElement(id) ? "Radioactive: every form of this element breaks down, giving off radiation." : null;
+    }
+    const decay = item.nuc && Engine.decays(DATA, id)[0];
+    if (!decay) return null;
+    return decay.half_life > 1e17
+      ? "Very weakly radioactive."
+      : `Radioactive. Half-life: ${Engine.fmtSpan(decay.half_life)}. Strong sources are dangerous to be near.`;
+  }
+  const warnings = (id) => [DATA.items[id].hazard, radiation(id)].filter(Boolean)
+    .map((text) => el("p", "hazard", `\u26a0 ${text}`));
+
   // Information pop-up for an ingredient you already have.
   function about(id) {
     const box = $("#discovery");
@@ -99,7 +119,7 @@
     const done = el("button", "go", "Close");
     done.type = "button";
     done.onclick = () => box.close();
-    box.replaceChildren(title, chip(id, 1, null, item.name), el("p", null, item.blurb), ...explain(id), done);
+    box.replaceChildren(title, chip(id, 1, null, item.name), el("p", null, item.blurb), ...warnings(id), ...explain(id), done);
     box.showModal();
     box.scrollTop = 0;
   }
@@ -281,7 +301,7 @@
     };
     box.replaceChildren(title,
       el("p", null, `Congratulations, you made ${ids.map((id) => DATA.items[id].name).join(" and ")}.`),
-      ...ids.flatMap((id, i) => [badges[i], el("p", null, DATA.items[id].blurb),
+      ...ids.flatMap((id, i) => [badges[i], el("p", null, DATA.items[id].blurb), ...warnings(id),
         // Items from the same reaction share one explanation.
         ...(i && howMade(id).every((r) => howMade(ids[i - 1]).includes(r)) ? [] : explain(id))]),
       ...extras.map((t) => el("p", "news", t)), go);
@@ -381,6 +401,7 @@
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
+      if (found) card.append(...warnings(id));
       return card;
     }));
     const notes = done().reverse().slice(0, grimoireLimit);

@@ -12,10 +12,11 @@ Use git in whatever manner makes the most sense for this project, including comm
   - `gen_data.py`: hand-written particles, nuclear steps (proton, deuteron, pp chain, triple-alpha) and badges
   - `elements.py`: the 118 elements with a fact each
   - `chemistry.py`: compounds as balanced equations with conditions (balance is checked when generating)
+  - `hazards.py`: warning text for dangerous items (radioactivity is worked out in `src/app.js`)
   - `materials.py`: alloys, minerals, glass, cement and other mixtures, plus the living helpers (yeast, enzymes, leaf)
   - `nuclides.py` and `source/`: the isotope table, read from the unchanged IAEA files (AME2020, NUBASE2020)
 - Nuclear reactions are NOT stored. `src/engine.js` works out captures, decays and atom formation at run time from the isotope table (about 3,400 nuclei). Item ids for isotopes look like `56Fe`; six old ids (`p`, `n`, `d2`, `t`, `he3`, `he4`) are kept.
-- Content rule: no poisons, toxic gases or explosives in the recipe lists. An earlier draft had them and was stopped by a safety check. The one exception the user asked for is carbon monoxide (basic school chemistry, shown with its hazard).
+- Content rule (changed December 2026 at the user's request): hazardous substances from textbook chemistry may be in the recipes if `data/hazards.py` gives them a warning. No explosives, chemical weapons, cyanides or recipes for household-product accidents. An early draft with a wider list was stopped by a safety check.
 - After changing `data/` or `src/`, run `python3 tools/build.py`, then `node --test tests/engine.test.js` (about 10 seconds, it includes a walk from quarks that proves everything can be reached).
 - Commit the rebuilt `dist/` with the source change.
 - `node tests/play.js <screenshot-folder>` and `node tests/play-sandbox.js <screenshot-folder>` play the built app in a phone-sized browser (need Playwright).
