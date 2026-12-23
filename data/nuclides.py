@@ -73,6 +73,21 @@ def main_mass_numbers():
     return {z: a for z, (_, a) in best.items()}
 
 
+def atomic_weights():
+    """For each element, the figure a periodic table prints under the symbol: the average mass of its
+    natural isotopes, weighted by how common each is. Elements with none get the mass number of the
+    longest-lived isotope, in square brackets."""
+    keV_per_u = 931494.10242
+    total, share = {}, {}
+    for r in _read():
+        z, a, excess, _, _ = r["row"]
+        if z and r["abundance"]:
+            total[z] = total.get(z, 0) + r["abundance"] * (a + excess / keV_per_u)
+            share[z] = share.get(z, 0) + r["abundance"]
+    return {z: (f"{total[z] / share[z]:.{3 if total[z] / share[z] < 10 else 2}f}" if z in total else f"[{a}]")
+            for z, a in main_mass_numbers().items()}
+
+
 if __name__ == "__main__":
     r = nuclides()
     print(len(r), "nuclides,", sum(1 for x in r if not x[3]), "stable,", max(x[0] for x in r), "elements")

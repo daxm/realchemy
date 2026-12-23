@@ -261,3 +261,11 @@ test("hazardous gases can be made and carry a warning", () => {
     assert.ok(DATA.items[id].hazard, `${id} has a warning`);
   }
 });
+
+test("atoms carry their atomic number and weight", () => {
+  const atom = (s) => [DATA.items[s].Z, DATA.items[s].weight];
+  assert.deepStrictEqual(atom("H"), [1, "1.008"]);
+  assert.deepStrictEqual(atom("C"), [6, "12.01"]);
+  assert.deepStrictEqual(atom("Cl"), [17, "35.45"]);
+  assert.deepStrictEqual(atom("Tc"), [43, "[97]"]);
+});

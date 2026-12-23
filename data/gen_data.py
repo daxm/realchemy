@@ -214,10 +214,12 @@ def conditions(text):
 
 
 def add_atoms():
+    weights = nuclides.atomic_weights()
     for z, (sym, name, fact) in enumerate(elements.ELEMENTS, 1):
         FORMULA[sym] = sym
         if sym not in ITEMS:
             ITEMS[sym] = item(sym, f"{name} atom", 0, MAIN_A[z], z, fact, None, "atom", sym)
+        ITEMS[sym].update(Z=z, weight=weights[z])
     assert all(z in MAIN_A for z in range(1, 119))
 
 

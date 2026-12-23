@@ -137,10 +137,18 @@
     node.onclick = () => { if (!held) onTap(); held = false; };
   }
 
+  const protons = (id) => DATA.items[id].Z || (DATA.items[id].nuc ? DATA.items[id].nuc[0] : 0);
   function chip(id, count, onClick, label) {
     const b = el("button", "chip " + (DATA.items[id].shelf || "elementary"));
     b.type = "button";
     b.append(el("b", null, sym(id)), el("span", null, count > 1 ? `${DATA.items[id].name} \u00d7${count}` : DATA.items[id].name));
+    // Atoms and nuclei are drawn like periodic table tiles: proton count in the corner, weight underneath.
+    const z = protons(id);
+    if (z) {
+      b.classList.add("tile");
+      b.prepend(el("small", "z", z));
+      if (DATA.items[id].weight) b.append(el("small", "weight", DATA.items[id].weight));
+    }
     b.setAttribute("aria-label", label);
     if (onClick) holdable(b, () => about(id), onClick);
     return b;
@@ -189,7 +197,7 @@
     ["elementary", "Elementary", "You start with these. Nothing makes them; they make everything else."],
     ["particle", "Particles", "Quarks cooling from enormous heat lock together in threes. Others fly out of nuclear reactions and decays."],
     ["nucleus", "Nuclei", "Protons, neutrons and nuclei join in great heat (neutrons join at any temperature). Unstable ones change if you wait."],
-    ["atom", "Atoms", "A nucleus, as many electrons as it has protons, and gentle heat."],
+    ["atom", "Atoms", "A nucleus, as many electrons as it has protons (the number in its top corner), and gentle heat."],
     ["molecule", "Molecules", "Atoms join in the right numbers. Some need flame heat, a spark, electricity or light."],
     ["material", "Materials", "Mix atoms and molecules, often hot enough to melt them. Some need living helpers."],
   ];
@@ -401,6 +409,10 @@
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
+      if (found && protons(id)) {
+        const weight = DATA.items[id].weight;
+        card.append(el("p", "src", `Protons: ${protons(id)}${weight ? `. Atomic weight: ${weight}` : ""}`));
+      }
       if (found) card.append(...warnings(id));
       return card;
     }));
