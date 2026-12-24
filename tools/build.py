@@ -39,7 +39,7 @@ def main():
     data_js = "window.REALCHEMY_DATA=" + data.replace("<", "\\u003c") + ";"
     scripts = [data_js, (SRC / "engine.js").read_text(), (SRC / "app.js").read_text()]
     page = (SRC / "page.html").read_text()
-    number = next_version(page + "".join(scripts) + Path(__file__).read_text())
+    number = next_version(page + "".join(scripts) + (SRC / "update.js").read_text() + Path(__file__).read_text())
     scripts.insert(0, f'window.REALCHEMY_VERSION="{number}";')
 
     preview = page + "".join(f"<script>\n{s}\n</script>\n" for s in scripts)
@@ -58,17 +58,13 @@ def main():
         '<style>[hidden]{display:none!important}body{padding-top:env(safe-area-inset-top)}</style>\n'
         f"{head}\n</head><body>{body}"
         '<script src="app.js"></script>\n'
-        # A new copy takes over by itself in the background. The page on screen is still the old one,
-        # so offer a reload. The very first visit also gets a new worker, which is not an update.
-        '<script>if("serviceWorker" in navigator){const s=navigator.serviceWorker,had=!!s.controller;\n'
-        's.addEventListener("controllerchange",()=>{if(had)document.getElementById("update").hidden=false});\n'
-        'document.getElementById("update").onclick=()=>location.reload();\n'
-        's.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})}));}</script>\n'
+        f"<script>\n{(SRC / 'update.js').read_text()}</script>\n"
         "</body></html>\n"
     )
     bundle = "\n".join(scripts)
     (APP / "index.html").write_text(html)
     (APP / "app.js").write_text(bundle)
+    (APP / "version.json").write_text(json.dumps({"version": number}))  # never cached: see update.js
     (APP / "manifest.webmanifest").write_text(json.dumps({
         "name": "ReAlchemy", "short_name": "ReAlchemy", "start_url": "./", "scope": "./",
         "display": "standalone", "orientation": "portrait",

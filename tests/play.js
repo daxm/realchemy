@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const APP = path.join(__dirname, "../dist/app");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html", ".json": "application/json", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
 (async () => {
   const server = http.createServer((req, res) => {
