@@ -229,6 +229,8 @@
     const all = EVERY.filter((id) => kindOf(id) === kind);
     return `${all.filter((id) => have.has(real(id))).length}/${all.length}`;
   }
+  // Sandbox opens everything to look at, but the score still says how much was really made.
+  const headTally = (kind) => (save.sandbox && kind !== "elementary" ? `${tally(kind)} \u00b7 all open` : tally(kind));
 
   // Each category scrolls inside its own box, filling in more as the reader nears the bottom.
   // Where each box was left is remembered, because every tap redraws the lists.
@@ -264,7 +266,7 @@
       for (const [k, name, how] of GROUPS) {
         const folded = save.folded.includes(k);
         const items = ids.filter((id) => kindOf(id) === k);
-        const head = el("button", "group", `${name} \u00b7 ${tally(k)}`);
+        const head = el("button", "group", `${name} \u00b7 ${headTally(k)}`);
         head.type = "button";
         head.setAttribute("aria-expanded", !folded);
         head.onclick = () => {
@@ -416,8 +418,8 @@
     const seen = new Set(save.found.map((k) => DATA.items[k].element).filter(Boolean));
     $("#ptable").replaceChildren(...DATA.elements.map(([s, name], i) => {
       const [row, col] = tablePlace(i + 1);
-      const found = seen.has(s);
-      const cell = el("div", "cell" + (found ? " found" : ""));
+      const found = seen.has(s) || save.sandbox;
+      const cell = el("div", "cell" + (seen.has(s) ? " found" : found ? " lent" : ""));
       cell.style.gridColumn = col;
       cell.style.gridRow = row;
       cell.title = found ? name : "Not yet discovered";
@@ -425,12 +427,13 @@
       return cell;
     }));
     const found_ = new Set(save.found);
-    $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${tally("nucleus").replace("/", " of ")}. Unfound nuclei stay hidden.`;
+    $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${tally("nucleus").replace("/", " of ")}. ${save.sandbox ? "Sandbox shows them all." : "Unfound nuclei stay hidden."}`;
+    const open = (id) => save.sandbox || found_.has(real(id));
     // Undiscovered isotopes would be thousands of blanks, so only the ones you have found are listed.
     const listed = [...DISCOVERABLE, H1].filter((id) =>
-      (found_.has(real(id)) || !isNucleus(id)) && inThings(id, found_.has(real(id))));
+      (open(id) || !isNucleus(id)) && inThings(id, open(id)));
     $("#things").replaceChildren(...paged(listed, inThings, renderCollection, (id) => {
-      const found = found_.has(real(id));
+      const found = open(id);
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
@@ -650,7 +653,7 @@
     };
   }
   $("#gifts").onclick = () => { save.gifts = !save.gifts; persist(); render(); };
-  $("#sandbox").onclick = () => { save.sandbox = !save.sandbox; persist(); render(); };
+  $("#sandbox").onclick = () => { save.sandbox = !save.sandbox; if (save.sandbox) save.folded = []; persist(); render(); };
   $("#temp").oninput = $("#press").oninput = dials;
 
   document.querySelectorAll("nav button").forEach((b) => {

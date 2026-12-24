@@ -70,7 +70,7 @@ summary{cursor:pointer;min-height:32px}
 #ptable{display:grid;grid-template-columns:repeat(18,minmax(34px,1fr));grid-template-rows:repeat(7,auto) 10px repeat(2,auto);gap:2px}
 .scroll{overflow-x:auto}
 .cell{border:1px solid var(--brass);text-align:center;padding:2px;opacity:.55}
-.cell.found{opacity:1;background:linear-gradient(var(--brass2),var(--copper));color:var(--dark)}.cell small{display:block;font-size:10px}
+.cell.found{opacity:1;background:linear-gradient(var(--brass2),var(--copper));color:var(--dark)}.cell.lent{opacity:1}.cell small{display:block;font-size:10px}
 #things>.empty{grid-column:1/-1}
 #things{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .card{border:1px solid var(--brass);border-radius:6px;padding:8px;background:var(--leaf);font-size:14px}
@@ -165,7 +165,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
       <p>Off, you earn everything yourself. On, you get a flask of oxygen gas once you make hydrogen gas, so you can try water early.</p>
       <div class="row"><button type="button" id="gifts" aria-pressed="false">Free gifts: off</button></div>
       <h2>Sandbox</h2>
-      <p>Switch this on to have every ingredient on the shelf from the start: all the elements, every isotope, compounds and materials. Your discoveries and seals still count, so it is best saved for exploring after you have played through once.</p>
+      <p>Switch this on to open everything, on the shelf and in the Collection: all the elements, every isotope, compounds and materials. The counts and seals still show only what you have made yourself. It is best saved for exploring after you have played through once.</p>
       <div class="row"><button type="button" id="sandbox" aria-pressed="false">Sandbox: off</button></div>
       <h2>Backup</h2>
       <p>Progress is saved on this device. Keep a backup code in case the phone clears it.</p>
