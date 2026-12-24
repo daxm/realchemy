@@ -34,6 +34,8 @@ section{display:flex;flex-direction:column;gap:14px}
 .chip b{font-size:21px}.chip span{font-size:12px;color:var(--soft)}
 .chip.atom{border-color:var(--verd)}.chip.molecule{border-color:var(--copper)}.chip.material{border-color:var(--soft);border-style:dashed}
 .more{width:100%}
+#update{width:100%;margin:0 0 12px}
+#version{text-align:center;font-size:12px;color:var(--soft);margin:18px 0 8px}
 .groupbox{flex-basis:100%;grid-column:1/-1;max-height:45vh;overflow-y:auto;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 4px;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
 .groupbox.scrolls{box-shadow:inset 0 -14px 12px -12px #000c}
 #things .groupbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -114,6 +116,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
     <button type="button" data-view="library" aria-pressed="false">Collection</button>
     <button type="button" data-view="hall" aria-pressed="false">Seals</button>
   </nav>
+  <button type="button" id="update" class="go" hidden>Update ready: tap to reload</button>
   <main>
     <section id="lab">
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
@@ -170,7 +173,11 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
       <p id="backupmsg" role="status"></p>
     </section>
   </main>
+  <p id="version"></p>
 </div>
 <script src="app.js"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script>if("serviceWorker" in navigator){const s=navigator.serviceWorker,had=!!s.controller;
+s.addEventListener("controllerchange",()=>{if(had)document.getElementById("update").hidden=false});
+document.getElementById("update").onclick=()=>location.reload();
+s.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})}));}</script>
 </body></html>
