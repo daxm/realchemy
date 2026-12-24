@@ -85,7 +85,7 @@ Tl|Thallium|Highly toxic.
 Pb|Lead|Heavy, soft and the end point of several decay chains.
 Bi|Bismuth|Radioactive, but so slowly it outlasts the age of the universe.
 Po|Polonium|Intensely radioactive, discovered by Marie and Pierre Curie.
-At|Astatine|There is never more than about a gram of it on Earth.
+At|Astatine|One of the rarest natural elements: Earth holds only a tiny amount at any moment.
 Rn|Radon|A radioactive gas that collects in basements.
 Fr|Francium|Its longest-lived form halves in about 22 minutes.
 Ra|Radium|Once painted onto glowing watch dials.

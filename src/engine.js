@@ -276,7 +276,10 @@ const Engine = (() => {
     c = { ...c, bench };
     const written = data.reactions.filter((r) => r.kind !== "decay" && fits(r, bench));
     const candidates = [...written, ...generated(data, bench)].sort((a, b) => size(b) - size(a));
-    const ready = candidates.find((r) => !blocker(data, r, c));
+    // A recipe for when something is scarce (carbon monoxide) gives way if there is plenty of it.
+    const plenty = (r) => r.short && (bench[r.short[0]] || 0) >= (bench[r.short[1]] || 0);
+    const able = candidates.filter((r) => !blocker(data, r, c));
+    const ready = able.find((r) => !plenty(r)) || able[0];
     if (ready) {
       const r = choose(ready, random);
       return { ok: true, reaction: r, bench: apply(r, bench), quality: quality(ready, c.T) };

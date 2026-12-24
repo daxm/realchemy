@@ -57,7 +57,7 @@
     [1.5e7, "Sun's core"], [1.5e8, "fusion reactor"], [8e8, "a few minutes after the Big Bang"],
     [1e11, "first second"], [3e12, "quark soup"]];
   const P_MARKS = [[1e-10, "hard vacuum"], [1e-4, "thin gas"], [1, "air"], [1e3, "ocean trench"],
-    [1e7, "giant planet's core"], [1e9, "star's core"], [1e17, "dying giant's core"], [1e25, "supernova"]];
+    [1e7, "giant planet's core"], [1e11, "star's core"], [1e13, "red giant's core"], [1e17, "dying giant's core"], [1e25, "supernova"]];
   const fmtP = (p) => (p >= 0.01 && p < 1e5 ? +p.toPrecision(2) : p.toExponential(0).replace("e+", "\u00d710^").replace("e-", "\u00d710^-")) + " atm";
 
   function dials() {

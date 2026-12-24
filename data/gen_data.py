@@ -57,11 +57,11 @@ TEXTBOOK = "Standard textbook chemistry. Conditions are rounded for play."
 
 def rx(rid, inputs, outputs, note, source, t=(None, None), best=(None, None),
        pmin=None, spark_below=None, emits=(), energy=None, barrier=False, kind="nuclear",
-       spark=False, elec=False, light=False, cat=(), branches=()):
+       spark=False, elec=False, light=False, cat=(), branches=(), short=()):
     r = dict(id=rid, inputs=inputs, outputs=outputs, emits=list(emits), note=note,
              source=source, tmin=t[0], tmax=t[1], best=list(best), pmin=pmin,
              spark_below=spark_below, energy=energy, barrier=barrier, kind=kind)
-    for k, v in (("spark", spark), ("elec", elec), ("light", light), ("cat", list(cat)), ("branches", list(branches))):
+    for k, v in (("spark", spark), ("elec", elec), ("light", light), ("cat", list(cat)), ("branches", list(branches)), ("short", list(short))):
         if v:
             r[k] = v
     return r
@@ -81,7 +81,7 @@ REACTIONS = [
        AME, t=(None, 1e9), best=(None, 6e8), emits=["gamma"], energy="2.224 MeV"),
     rx("pp", {"p": 2}, {"d2": 1},
        "The Sun's first step. While the protons touch, one must turn into a neutron through the weak force. That is so rare that an average proton in the Sun waits billions of years.",
-       AME, t=(4e6, 1e9), best=(1e7, 3e8), pmin=1e9, emits=["ep", "nu"],
+       AME, t=(4e6, 1e9), best=(1e7, 3e8), pmin=1e11, emits=["ep", "nu"],
        energy="0.420 MeV", barrier=True),
     rx("dp", {"d2": 1, "p": 1}, {"he3": 1},
        "Deuterium burns easily. Young stars do this before they can fuse ordinary hydrogen.",
@@ -102,7 +102,7 @@ REACTIONS = [
        AME, t=(1e7, 5e9), best=(3e7, 2e9), energy="12.860 MeV", barrier=True),
     rx("triple_alpha", {"he4": 3}, {"12C": 1},
        "Two helium nuclei make beryllium-8, which falls apart in about 10\u207b\u00b9\u2076 seconds. Only if a third arrives in that instant do you get carbon. It takes a red giant's dense, hot core, and it is the reason you exist.",
-       TABLES, t=(1e8, 2e9), best=(1.5e8, 6e8), pmin=1e8, emits=["gamma"],
+       TABLES, t=(1e8, 2e9), best=(1.5e8, 6e8), pmin=1e13, emits=["gamma"],
        energy="7.275 MeV", barrier=True),
     rx("hatom", {"p": 1, "e": 1}, {"H": 1},
        "When the universe was about 380,000 years old it cooled enough for protons to keep electrons, and light could finally travel freely.",
@@ -162,7 +162,7 @@ def side(text):
 
 
 def conditions(text):
-    c = dict(t=(None, None), best=(None, None), pmin=None, spark=False, elec=False, light=False, cat=[])
+    c = dict(t=(None, None), best=(None, None), pmin=None, spark=False, elec=False, light=False, cat=[], short=[])
     for tok in text.split():
         if tok.startswith("T"):
             lo, hi = (float(x) for x in tok[1:].split("-"))
@@ -171,6 +171,8 @@ def conditions(text):
             c["best"] = (lo * ratio ** 0.25, lo * ratio ** 0.75) if ratio > 2 else (lo, hi)
         elif tok.startswith("P"):
             c["pmin"] = float(tok[1:])
+        elif tok.startswith("short:"):
+            c["short"] = tok[6:].split("<")
         elif tok.startswith("cat:"):
             c["cat"].append(tok[4:])
         elif tok in ("spark", "elec", "light"):
@@ -215,7 +217,7 @@ def add_chemistry():
         c = conditions(cond)
         REACTIONS.append(rx(f"mk|{cid}", dict(left), dict(right), fact, TEXTBOOK, t=c["t"], best=c["best"],
                             pmin=c["pmin"], kind="chemical", spark=c["spark"], elec=c["elec"],
-                            light=c["light"], cat=c["cat"]))
+                            light=c["light"], cat=c["cat"], short=c["short"]))
 
 
 def add_materials():

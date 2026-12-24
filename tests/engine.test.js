@@ -99,7 +99,7 @@ test("atoms form from a nucleus and its electrons", () => {
 });
 
 test("stars build carbon, and the iron wall is real", () => {
-  assert.equal(go({ he4: 3 }, 2e8, 1e9).reaction.outputs["12C"], 1);
+  assert.equal(go({ he4: 3 }, 2e8, 1e13).reaction.outputs["12C"], 1);
   assert.equal(go({ he4: 3 }, 2e8, 1).why, "pressure");
   assert.equal(go({ he4: 1, "12C": 1 }, 3e8).reaction.outputs["16O"], 1);
   assert.equal(go({ "56Fe": 2 }, 5e10).why, "endo");
@@ -279,4 +279,12 @@ test("every seal can be earned and has a unique id", () => {
       assert.ok(b.tier <= most, `${b.id}: needs ${b.tier} of ${most}`);
     }
   }
+});
+
+test("carbon makes monoxide only when oxygen is short", () => {
+  const burn = (C, O2, T = 1500) => Engine.react(DATA, { C, O2 }, { T, P: 1 }).bench;
+  assert.deepStrictEqual(burn(2, 1), { CO: 2 });
+  assert.deepStrictEqual(burn(1, 1), { CO2: 1 });
+  assert.deepStrictEqual(burn(2, 2), { C: 1, O2: 1, CO2: 1 });
+  assert.strictEqual(burn(2, 2, 2800).CO, 2); // too hot for the dioxide to hold together
 });

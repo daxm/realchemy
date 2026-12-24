@@ -9,6 +9,7 @@ One per line:  id | name | equation | conditions | fact
                 spark      a spark can stand in for the low end of the temperature window
                 elec       needs electricity
                 light      needs light
+                short:A<B  what forms when A is scarce: with as much A as B, a richer recipe wins if it can run
                 cat:ID     a catalyst: it must be on the bench but is not used up
 Every equation is checked for balance when the game is built.
 Dangerous substances from ordinary textbook chemistry are included, each with a warning in hazards.py.
@@ -26,7 +27,7 @@ O3|Ozone|3 O2 -> 2 O3|T150-400 light|Ultraviolet light makes it high up, forming
 S8|Sulfur crystals|8 S -> S8|T200-700|Eight sulfur atoms in a crown-shaped ring.
 
 # Oxides
-CO|Carbon monoxide|2 C + O2 -> 2 CO|T1100-3000|Carbon burning short of oxygen. It is poisonous and has no colour or smell, which is why homes have alarms for it. In furnaces it pulls oxygen out of iron ore.
+CO|Carbon monoxide|2 C + O2 -> 2 CO|T1100-3000 short:O2<C|Carbon burning short of oxygen. It is poisonous and has no colour or smell, which is why homes have alarms for it. In furnaces it pulls oxygen out of iron ore.
 SO2|Sulfur dioxide|S + O2 -> SO2|T500-2000 spark|The sharp smell of a struck match. Volcanoes pour it out.
 NO|Nitric oxide|N2 + O2 -> 2 NO|T2000-3500 spark|Lightning forces the air's nitrogen and oxygen together, feeding the soil. Your body also uses a trace as a signal.
 NO2|Nitrogen dioxide|2 NO + O2 -> 2 NO2|T270-420|Nitric oxide turns into it on meeting air.
@@ -68,7 +69,7 @@ CaCO3|Limestone|CaO + CO2 -> CaCO3|T270-1000|Chalk, marble, shells and coral.
 NaHCO3|Baking soda|NaOH + H2CO3 -> NaHCO3 + H2O|T270-340|Releases gas when heated, which makes cakes rise.
 FeS|Iron sulfide|Fe + S -> FeS|T900-1400|The classic demonstration that a compound is not a mixture.
 FeS2|Pyrite|Fe + 2 S -> FeS2|T500-900 P2|Fool's gold.
-ZnS|Zinc blende|Zn + S -> ZnS|T600-1500|Glows faintly after being lit.
+ZnS|Zinc blende|Zn + S -> ZnS|T600-1500|With a trace of copper added, it glows in the dark after being lit.
 PbS|Galena|Pb + S -> PbS|T400-1200|The main ore of lead.
 Ag2S|Silver tarnish|2 Ag + S -> Ag2S|T270-500|The black film on old silver.
 

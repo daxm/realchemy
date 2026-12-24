@@ -19,7 +19,7 @@ steam|Steam|stm|H2O|T374-2000|Water as a gas.
 
 # Nature
 air|Air|air|4 N2 + O2|T200-400|About 78% nitrogen and 21% oxygen, with a little argon.
-seawater|Sea water|sea|4 H2O + NaCl|T272-373|Salty because rivers keep bringing dissolved rock.
+seawater|Sea water|sea|4 H2O + NaCl|T272-373|Salty because rivers keep bringing dissolved rock. Real sea water is about 3.5% salt; this short recipe is far saltier.
 sand|Sand|snd|2 SiO2|T200-600|Rock ground down by weather.
 clay|Clay|cly|Al2Si2O5(OH)4 + H2O|T273-350|Soft when wet, permanent when fired.
 marble|Marble|mbl|3 CaCO3|T800-1200 P2000|Limestone recrystallised by heat and pressure.
@@ -27,13 +27,13 @@ diamond|Diamond|dia|6 C|T1600-2500 P50000|Carbon squeezed deep in the mantle.
 graphite|Graphite|gph|6 C|T2500-3500|Sheets of carbon that slide apart: pencil "lead".
 
 # Alloys
-steel|Steel|stl|8 Fe + C|T1700-2200|A little carbon makes iron far stronger.
+steel|Steel|stl|20 Fe + C|T1700-2200|Iron with about 1% carbon, far stronger than iron alone. Above about 2% it is cast iron, which is brittle.
 stainless|Stainless steel|ss|6 Fe + 2 Cr + Ni|T1800-2300|Chromium forms an invisible skin that heals itself.
 bronze|Bronze|brz|7 Cu + Sn|T1200-1600|The alloy that named an age.
 brass|Brass|brs|2 Cu + Zn|T1200-1500|Golden and easy to work.
 solder|Solder|sld|3 Sn + 2 Pb|T460-700|Melts at a lower temperature than either metal.
 electrum|Electrum|elm|Au + Ag|T1300-1600|Natural gold-silver, used for the first coins.
-sterling|Sterling silver|stg|12 Ag + Cu|T1200-1500|Copper stiffens soft silver.
+sterling|Sterling silver|stg|7 Ag + Cu|T1200-1500|92.5% silver. The copper stiffens it.
 duralumin|Duralumin|dur|18 Al + Cu + Mg|T900-1100|Aircraft aluminium.
 nitinol|Nitinol|nit|Ni + Ti|T1600-2000|Bent wire that springs back when warmed.
 neomagnet|Neodymium magnet|NdFeB|2 Nd + 14 Fe + B|T1600-1900|The magnets in earbuds and electric cars.
