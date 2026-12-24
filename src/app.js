@@ -680,7 +680,7 @@
     };
   });
 
-  $("#version").textContent = `Version ${window.REALCHEMY_VERSION || "dev"}`;
+  $("#version").textContent = `ReAlchemy version ${window.REALCHEMY_VERSION || "dev"}`;
   dials();
   record(null); // Seals added since the player last visited are awarded for what they already have.
   render();
