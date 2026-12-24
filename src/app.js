@@ -14,6 +14,12 @@
   const GIFTS = Object.keys(DATA.items).filter((k) => DATA.items[k].gift);
   const BONUS = Object.keys(DATA.items).filter((k) => DATA.items[k].bonus);
   const isNucleus = (id) => !!DATA.items[id].nuc;
+  // A proton is also the nucleus of hydrogen-1, so it is listed twice: under Particles and under Nuclei.
+  // The second listing is for show only. It is the same ingredient, and is never saved or reacted with.
+  const H1 = "p:nucleus";
+  DATA.items[H1] = { ...DATA.items.p, symbol: "\u00b9H", name: "Hydrogen-1", shelf: "nucleus",
+    blurb: "One proton and nothing else: the simplest nucleus there is. It is the very same thing as the proton under Particles." };
+  const real = (id) => (id === H1 ? "p" : id);
 
   const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false, folded: [] });
   // Older saves used other names for two decays.
@@ -67,10 +73,11 @@
     $("#condsum").textContent = [Engine.fmtT(T()), fmtP(P()), ...lit].join(", ");
   }
 
-  const shelfIds = () => save.sandbox
+  const ownIds = () => save.sandbox
     ? [...STARTERS, ...DISCOVERABLE, ...GIFTS]
     : [...new Set([...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift)),
       ...(save.gifts ? BONUS.filter((g) => save.found.includes(DATA.items[g].bonus)) : [])])];
+  const shelfIds = () => { const ids = ownIds(); return ids.includes("p") ? [...ids, H1] : ids; };
 
   // Reactions the player has actually done that produce this item.
   const done = () => save.done.map((id) => Engine.reactionById(DATA, id)).filter(Boolean);
@@ -137,7 +144,8 @@
     node.onclick = () => { if (!held) onTap(); held = false; };
   }
 
-  const protons = (id) => DATA.items[id].Z || (DATA.items[id].nuc ? DATA.items[id].nuc[0] : 0);
+  // Particles keep their round shape, the proton included.
+  const protons = (id) => DATA.items[id].Z || (kindOf(id) === "nucleus" ? DATA.items[id].nuc[0] : 0);
   function chip(id, count, onClick, label) {
     const b = el("button", "chip " + (DATA.items[id].shelf || "elementary"));
     b.type = "button";
@@ -215,11 +223,11 @@
 
   // Everything there is to get, and how much of it the player really has. Sandbox loans and free gifts
   // of flasks don't count as found, so the score only moves when something is made or unlocked.
-  const EVERY = [...new Set([...STARTERS, ...DISCOVERABLE, ...GIFTS])];
+  const EVERY = [...new Set([...STARTERS, ...DISCOVERABLE, ...GIFTS, H1])];
   function tally(kind) {
     const have = new Set([...STARTERS, ...save.found, ...GIFTS.filter((g) => save.found.includes(DATA.items[g].gift))]);
     const all = EVERY.filter((id) => kindOf(id) === kind);
-    return `${all.filter((id) => have.has(id)).length}/${all.length}`;
+    return `${all.filter((id) => have.has(real(id))).length}/${all.length}`;
   }
 
   // Each category scrolls inside its own box, filling in more as the reader nears the bottom.
@@ -293,7 +301,7 @@
       const c = chip(id, 1, () => {
         const total = Object.values(bench).reduce((a, b) => a + b, 0);
         const n = Math.min(+$("#amount").value, 500 - total);
-        if (n > 0) bench[id] = (bench[id] || 0) + n;
+        if (n > 0) bench[real(id)] = (bench[real(id)] || 0) + n;
         render();
       }, `Add ${DATA.items[id].name}`);
       c.setAttribute("data-id", id);
@@ -391,7 +399,7 @@
       chip(id, n, () => { if (!--bench[id]) delete bench[id]; render(); }, `Remove one ${DATA.items[id].name}`)));
     const total = Object.values(bench).reduce((a, b) => a + b, 0);
     $("#benchsum").textContent = total ? Object.entries(bench).map(([k, n]) => (n > 1 ? `${n} ` : "") + sym(k)).join(" + ") : "empty";
-    $("#shelfsum").textContent = `${shelfIds().length} available`;
+    $("#shelfsum").textContent = `${ownIds().length} available`;
     if (!Object.keys(bench).length) $("#bench").append(el("p", "empty", "Tap ingredients below to fill the crucible."));
     renderShelf();
     $("#sparkwrap").hidden = !save.found.includes("H2") && !save.sandbox;
@@ -419,9 +427,10 @@
     const found_ = new Set(save.found);
     $("#isocount").textContent = `Elements ${seen.size} of ${DATA.elements.length}. Nuclei ${tally("nucleus").replace("/", " of ")}. Unfound nuclei stay hidden.`;
     // Undiscovered isotopes would be thousands of blanks, so only the ones you have found are listed.
-    const listed = DISCOVERABLE.filter((id) => (found_.has(id) || !isNucleus(id)) && inThings(id, found_.has(id)));
+    const listed = [...DISCOVERABLE, H1].filter((id) =>
+      (found_.has(real(id)) || !isNucleus(id)) && inThings(id, found_.has(real(id))));
     $("#things").replaceChildren(...paged(listed, inThings, renderCollection, (id) => {
-      const found = found_.has(id);
+      const found = found_.has(real(id));
       const card = el("div", "card" + (found ? "" : " unknown"));
       card.append(el("b", null, found ? sym(id) : "?"), el("h3", null, found ? DATA.items[id].name : "Undiscovered"),
         el("p", null, found ? DATA.items[id].blurb : `A ${DATA.items[id].shelf} waiting to be made.`));
