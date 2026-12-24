@@ -39,7 +39,9 @@ def main():
     data_js = "window.REALCHEMY_DATA=" + data.replace("<", "\\u003c") + ";"
     scripts = [data_js, (SRC / "engine.js").read_text(), (SRC / "app.js").read_text()]
     page = (SRC / "page.html").read_text()
-    number = next_version(page + "".join(scripts) + (SRC / "update.js").read_text() + Path(__file__).read_text())
+    icons = sorted(SRC.glob("icon-*.png"))
+    art = "".join(hashlib.sha256(i.read_bytes()).hexdigest() for i in icons)  # a new icon is a new version too
+    number = next_version(page + "".join(scripts) + (SRC / "update.js").read_text() + Path(__file__).read_text() + art)
     scripts.insert(0, f'window.REALCHEMY_VERSION="{number}";')
 
     preview = page + "".join(f"<script>\n{s}\n</script>\n" for s in scripts)
@@ -55,6 +57,7 @@ def main():
         '<meta name="theme-color" content="#17120e">\n'
         '<link rel="manifest" href="manifest.webmanifest">\n'
         '<link rel="apple-touch-icon" href="icon-192.png">\n'
+        '<link rel="icon" type="image/png" href="icon-192.png">\n'
         '<style>[hidden]{display:none!important}body{padding-top:env(safe-area-inset-top)}</style>\n'
         f"{head}\n</head><body>{body}"
         '<script src="app.js"></script>\n'
@@ -69,15 +72,16 @@ def main():
         "name": "ReAlchemy", "short_name": "ReAlchemy", "start_url": "./", "scope": "./",
         "display": "standalone", "orientation": "portrait",
         "background_color": "#17120e", "theme_color": "#17120e",
-        "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png",
-                   "purpose": "any maskable"} for n in (192, 512)],
+        "icons": [{"src": f"{name}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": purpose}
+                  for name, n, purpose in (("icon-192", 192, "any"), ("icon-512", 512, "any"),
+                                           ("icon-maskable-512", 512, "maskable"))],
     }, indent=1))
-    for icon in (ROOT / "src").glob("icon-*.png"):
+    for icon in icons:
         shutil.copy(icon, APP / icon.name)
-    version = hashlib.sha256((html + bundle).encode()).hexdigest()[:10]
+    version = hashlib.sha256((html + bundle + art).encode()).hexdigest()[:10]
     (APP / "sw.js").write_text(
         f'const CACHE="realchemy-{version}";\n'
-        'const FILES=["./","index.html","app.js","manifest.webmanifest","icon-192.png","icon-512.png"];\n'
+        'const FILES=["./","index.html","app.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png"];\n'
         'self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));\n'
         'self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("realchemy-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));\n'
         'self.addEventListener("fetch",e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));\n'
