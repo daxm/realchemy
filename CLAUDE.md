@@ -46,4 +46,5 @@ Open:
 - A push to main deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
 - LAN server: `python3 -m http.server 8899 --bind 0.0.0.0 --directory dist/app` (8000 and 8765 are used by other apps). `ufw` is on, so other devices may need port 8899 allowed.
 - The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project (e.g. `npm i playwright` in the scratchpad, then set `NODE_PATH`), and send screenshots.
-- Stage files by name. The folder holds untracked files of the user's (`GROK.md`) and the repo is public.
+- Stage files by name. The folder holds untracked files of the user's (`GROK.md`, `.game_save`) and the repo is public.
+- `.game_save` is the user's own save (24 December 2026: base64 of the JSON kept in localStorage `realchemy-save-v1`; 63 elements, hydrogen to europium). Useful for trying changes against a real, late game.
