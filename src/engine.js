@@ -432,10 +432,67 @@ const Engine = (() => {
     return { count: options.length, text: `With what you hold, ${parts.join(", ")} ${options.length === 1 ? "is" : "are"} within reach. ${tail}`.trim() };
   }
 
-  function hint(data, have, found, level = 1) {
-    const options = hintOptions(data, have, new Set(found));
-    if (!options.length) return null;
-    const r = options[0];
+  // Filling in: a missing isotope of an element the player already has, made in one step. It works
+  // backwards from each gap to what could make it, so it looks at every nucleus held.
+  // Easiest first: just waiting, then adding a neutron, then a proton, then anything else.
+  // Among equals a stable nucleus comes first, then the lightest.
+  function gapHint(data, have, known) {
+    const held = new Map();
+    for (const id of have) { const nuc = nucOf(data, id); if (nuc) held.set(nuc[0] * 1000 + nuc[1], id); }
+    const met = new Set([...known].map((i) => nucOf(data, i)?.[0]).filter((Z) => Z !== undefined));
+    const ways = new Map(); // missing isotope -> [effort, heat needed, reaction]
+    const offer = (o, effort, heat, r) => {
+      const nuc = nucOf(data, o), best = ways.get(o);
+      if (!nuc || known.has(o) || data.items[o].gift || !met.has(nuc[0])) return;
+      if (!best || effort < best[0] || (effort === best[0] && heat < best[1])) ways.set(o, [effort, heat, r]);
+    };
+    const effortOf = (r) => (r.inputs.n ? 1 : r.inputs.p ? 2 : 3);
+    for (const r of data.reactions) {
+      if (r.kind === "decay" || !Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))) continue;
+      for (const o of Object.keys(r.outputs)) offer(o, effortOf(r), r.tmin || 0, r);
+    }
+    for (const a of held.values()) {
+      for (const r of decays(data, a)) {
+        // A rare branch, or a wait longer than the game offers, is no help.
+        if (r.share < 5 || r.half_life > 1e17 || (r.inputs.e && !have.has("e"))) continue;
+        for (const o of Object.keys(r.outputs)) offer(o, 0, 0, r);
+      }
+    }
+    for (const row of data.nuclides) {
+      const [Z, A] = row;
+      if (!met.has(Z)) continue;
+      const o = nid(data, Z, A);
+      if (known.has(o)) continue;
+      for (const [key1000, a] of held) {
+        const Za = Math.floor(key1000 / 1000), Aa = key1000 % 1000;
+        const b = held.get((Z - Za) * 1000 + (A - Aa));
+        if (Za > Z || !b) continue;
+        const heat = Za && Z - Za ? 1e7 * Math.pow(Za * (Z - Za), 1.1) : 0;
+        const effort = a === "n" || b === "n" ? 1 : a === "p" || b === "p" ? 2 : 3;
+        const best = ways.get(o);
+        if (best && (best[0] < effort || (best[0] === effort && best[1] <= heat))) continue;
+        const r = capture(data, a, b);
+        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs))) offer(o, effort, heat, r);
+      }
+    }
+    const rank = ([o, [effort]]) => {
+      const [Z, A] = nucOf(data, o);
+      return effort * 1e9 + steadiness(data, [Z, A]) * 1e8 + Z * 1000 + A;
+    };
+    const first = [...ways].sort((x, y) => rank(x) - rank(y))[0];
+    return first ? first[1][2] : null;
+  }
+
+  // side "forward" heads for something new; "fill" goes back for a missing isotope. When the side
+  // asked for has nothing to offer, the other one answers.
+  function hint(data, have, found, level = 1, side = "forward") {
+    const known = new Set(found);
+    const options = hintOptions(data, have, known);
+    const ahead = options.find((o) => o.score < 1e9);
+    const gap = side === "fill" || !ahead ? gapHint(data, have, known) : null;
+    const filling = gap && (side === "fill" || !ahead);
+    const r = filling ? gap : ahead || options[0];
+    if (!r) return null;
     const list = Object.entries(r.inputs).map(([k, n]) => (n > 1 ? `${n} \u00d7 ` : "") + data.items[k].name);
     const kind = r.kind === "decay" ? "a decay" : KIND_WORD[r.kind] || "a reaction";
     const text = [r.kind === "decay"
@@ -444,6 +501,7 @@ const Engine = (() => {
     if (level >= 2) text[0] = r.kind === "decay"
       ? `Put ${list.join(" and ")} on the bench and wait.`
       : `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
+    if (filling) text[0] = `Filling a gap. ${text[0]}`;
     if (level >= 3) {
       if (r.kind === "decay") text.push(`Its half-life is ${fmtSpan(r.half_life)}, so pick a wait of about that length or longer.`);
       else {
@@ -453,7 +511,7 @@ const Engine = (() => {
         text.push(`Aim for about ${fmtT(sweet || lo || hi)}${lo && hi ? ` (it works between ${fmtT(lo)} and ${fmtT(hi)})` : ""}${extras.length ? `; ${extras.join("; ")}` : ""}.`);
       }
     }
-    return { id: r.id, level, text: text.join(" "), max: level >= 3 };
+    return { id: r.id, level, text: text.join(" "), max: level >= 3, side: filling ? "fill" : "forward" };
   }
 
   // Does an item match what was typed in a search box? True keeps it on screen.

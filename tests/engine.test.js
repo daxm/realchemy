@@ -227,6 +227,23 @@ test("hints fall back to the isotope table once written recipes are used up", ()
   assert.ok(d && d.text.length > 10);
 });
 
+test("a filling hint goes back for a missing isotope, waiting before anything else", () => {
+  const found = ["p", "n", "d2", "t", "he3", "he4", "H", "He", "36Cl", "Cl"];
+  const have = new Set(["u", "d", "e", ...found]);
+  const ahead = Engine.hint(DATA, have, found, 2), back = Engine.hint(DATA, have, found, 2, "fill");
+  assert.equal(ahead.side, "forward");
+  assert.equal(back.side, "fill");
+  assert.match(back.text, /^Filling a gap/);
+  // Neutron plus chlorine-36 makes the stable chlorine-37, the easiest gap here.
+  assert.equal(back.id, "cap|n|36Cl");
+  // With calcium met, just waiting on potassium-40 comes before any capture.
+  assert.equal(Engine.hint(DATA, new Set([...have, "40K", "Ca", "44Ca"]), [...found, "40K", "Ca", "44Ca"], 1, "fill").id, "decay|40K|B-");
+});
+
+test("a filling hint answers when there is nothing ahead, and the other way round", () => {
+  assert.equal(Engine.hint(DATA, new Set(["u", "d", "e"]), [], 1, "fill").side, "forward");
+});
+
 test("a two-outcome reaction teaches both products on first discovery", () => {
   assert.equal(DATA.hand.dd.branches.flatMap((b) => Object.keys(b.outputs)).sort().join(), "he3,n,p,t");
 });

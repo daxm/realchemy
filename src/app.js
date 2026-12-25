@@ -542,8 +542,9 @@
   }
 
   // Offered only when nothing happened. Each tap says a little more about the same suggestion,
-  // and a different suggestion starts again at the first level.
-  let hinted = { id: null, level: 0 };
+  // and a different suggestion starts again at the first level. A coin flip picks whether a new
+  // suggestion moves forward or fills in a missing isotope.
+  let hinted = { id: null, level: 0, side: "forward" };
   function hintButton() {
     const wrap = el("div");
     const btn = el("button", "hintbtn", "Hint");
@@ -551,15 +552,20 @@
     const say = el("p", "hinttext");
     btn.onclick = () => {
       const have = new Set([...shelfIds(), ...STARTERS]);
-      const first = Engine.hint(DATA, have, save.found, 1);
+      let first = Engine.hint(DATA, have, save.found, 1, hinted.side);
+      // Stay with a suggestion until it has been made or told in full.
+      if (!first || first.id !== hinted.id || hinted.level >= 3) {
+        hinted = { id: null, level: 0, side: Math.random() < 0.5 ? "fill" : "forward" };
+        first = Engine.hint(DATA, have, save.found, 1, hinted.side);
+      }
       if (!first) {
         say.textContent = "Everything you can make from your ingredients, you have already made. Try new temperatures, a spark, current or light, or search the ingredients for something you have not combined yet.";
         btn.hidden = true;
         return;
       }
       const level = first.id === hinted.id ? Math.min(3, hinted.level + 1) : 1;
-      const h = Engine.hint(DATA, have, save.found, level);
-      hinted = { id: h.id, level };
+      const h = Engine.hint(DATA, have, save.found, level, hinted.side);
+      hinted = { id: h.id, level, side: hinted.side };
       say.textContent = `Hint ${level} of 3: ${h.text}`;
       btn.textContent = level < 3 ? "More hint" : "Hint";
       btn.hidden = level >= 3;

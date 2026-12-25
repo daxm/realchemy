@@ -39,7 +39,7 @@ Open:
 - On an iPhone-width screen the Molecules and Materials filter buttons wrap onto a second line.
 - Press-and-hold has only been tested with a simulated mouse.
 - O2 is on the shelf early only with the "Free gifts" setting on (off by default; item field `bonus`). Leaf, yeast and enzymes are still automatic gifts because nothing else makes them.
-- A Hint button (`Engine.hint`) suggests the one-step result lowest on the periodic table that the player has not found, mixing written recipes and table captures, decays and atoms. Stable nuclei come first; extra isotopes of an element already met wait until nothing else is left.
+- A Hint button (`Engine.hint`) flips a coin for each new suggestion. "Forward" is the one-step result lowest on the periodic table that the player has not found; "fill" (`gapHint`) is a missing isotope of an element already met, ordered just waiting, then neutron, then proton, then other captures, stable and light first. It stays on a suggestion until it is made or all three levels are shown.
 
 ## Running it
 
