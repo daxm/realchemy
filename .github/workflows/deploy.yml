@@ -41,19 +41,33 @@ jobs:
   # A separate job, so trouble at one site does not stop the other.
   itch:
     name: Upload to itch.io
+    # A manual run can be started from any branch, but only main is published.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      BUTLER_API_KEY: ${{ secrets.ITCH_IO_API_KEY }}
+      # butler is itch.io's upload tool. The version is pinned and the download is checked,
+      # because it runs with the upload key. To update it, change both lines.
+      BUTLER_VERSION: 15.32.0
+      BUTLER_SHA256: ""
       ITCH_TARGET: daxmick/realchemy:html5
     steps:
       - uses: actions/checkout@v4
-      - name: Push the built app with butler, itch.io's upload tool
+      - name: Download butler and check it
         run: |
-          if [ -z "$BUTLER_API_KEY" ]; then
-            echo "::notice::ITCH_IO_API_KEY is not set yet, so nothing was sent to itch.io."
+          curl -sSfL -o "$RUNNER_TEMP/butler.zip" "https://broth.itch.zone/butler/linux-amd64/$BUTLER_VERSION/archive/default"
+          if [ -z "$BUTLER_SHA256" ]; then
+            echo "::notice::No checksum pinned yet. This download is $(sha256sum "$RUNNER_TEMP/butler.zip" | cut -d' ' -f1)"
             exit 0
           fi
-          curl -sSfL -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          echo "$BUTLER_SHA256  $RUNNER_TEMP/butler.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
           chmod +x "$RUNNER_TEMP/butler/butler"
+      - name: Push the built app
+        env:
+          BUTLER_API_KEY: ${{ secrets.ITCH_IO_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$BUTLER_SHA256" ]; then
+            echo "::notice::Nothing was sent to itch.io: the key or the butler checksum is not set yet."
+            exit 0
+          fi
           "$RUNNER_TEMP/butler/butler" push dist/app "$ITCH_TARGET" --userversion "$(cat VERSION)" --if-changed
