@@ -281,6 +281,13 @@ test("every seal can be earned and has a unique id", () => {
   }
 });
 
+test("glucose turns to fructose when warm, and the two make table sugar", () => {
+  const made = (bench, T) => go({ enzyme: 1, ...bench }, T).bench;
+  assert.ok(made({ glucose: 1 }, 340).fructose);
+  assert.ok(made({ glucose: 1 }, 300).C3H6O3);
+  assert.ok(made({ glucose: 1, fructose: 1 }, 300).C12H22O11);
+});
+
 test("carbon makes monoxide only when oxygen is short", () => {
   const burn = (C, O2, T = 1500) => Engine.react(DATA, { C, O2 }, { T, P: 1 }).bench;
   assert.deepStrictEqual(burn(2, 1), { CO: 2 });

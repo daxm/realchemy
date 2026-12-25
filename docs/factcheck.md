@@ -364,8 +364,11 @@ Checked against about 60 claims. Changed lines are listed below. Still not confi
 - "Baking soda recipe is wrong": sodium hydroxide with carbonic acid is an ordinary neutralisation that gives it.
 - "Table salt cannot form at 2 K": the low bound lets single atoms join in cold space, a simplification used for all atom pairs.
 
+## Added after the check
+
+Fructose, made from glucose with an enzyme at 325-360 K (industry runs glucose isomerase at about 55-60 C: https://water.lsbu.ac.uk/water/enztech/hfcs.html). Table sugar now takes glucose plus fructose. Real reactions of this kind give a mixture of the two sugars, and plants work through phosphate forms of them.
+
 ## Known simplifications
 
-- Table sugar is made from two glucose in the game. Really it is glucose plus fructose; the game has no fructose.
 - Recipe proportions are simplified (sea water is far too salty).
 

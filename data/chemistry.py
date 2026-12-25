@@ -97,7 +97,8 @@ C6H6|Benzene|6 C + 3 H2 -> C6H6|T900-1400 P5|A ring of six carbons at the heart 
 
 # Life chemistry
 glucose=C6H12O6|Glucose|6 CO2 + 6 H2O -> glucose + 6 O2|T280-315 light cat:chlorophyll|Photosynthesis. Almost all food starts here.
-C12H22O11|Table sugar|2 glucose -> C12H22O11 + H2O|T290-320 cat:enzyme|Plants join glucose to fructose, a rearranged form of glucose.
+fructose=C6H12O6|Fructose|glucose -> fructose|T325-360 cat:enzyme|Fruit sugar: the same atoms as glucose, arranged differently. Factories use an enzyme like this to turn corn syrup sweeter.
+C12H22O11|Table sugar|glucose + fructose -> C12H22O11 + H2O|T290-320 cat:enzyme|Plants join two simple sugars, glucose and fructose.
 C2H5OH|Ethanol|glucose -> 2 C2H5OH + 2 CO2|T285-310 cat:yeast|Fermentation, the chemistry of beer and wine.
 C3H6O3|Lactic acid|glucose -> 2 C3H6O3|T290-320 cat:enzyme|Sours yoghurt, and builds up in hard-working muscle.
 CO(NH2)2|Urea|2 NH3 + CO2 -> CO(NH2)2 + H2O|T400-500 P100|In 1828 it showed that living chemistry is ordinary chemistry.
