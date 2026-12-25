@@ -48,7 +48,7 @@ jobs:
       # butler is itch.io's upload tool. The version is pinned and the download is checked,
       # because it runs with the upload key. To update it, change both lines.
       BUTLER_VERSION: 15.32.0
-      BUTLER_SHA256: ""
+      BUTLER_SHA256: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
       ITCH_TARGET: daxmick/realchemy:html5
     steps:
       - uses: actions/checkout@v4
