@@ -49,8 +49,10 @@
   };
 
   // Dials are logarithmic: the slider holds the exponent.
-  const T = () => Math.pow(10, +$("#temp").value);
-  const P = () => Math.pow(10, +$("#press").value);
+  // A typed value is kept exactly, until the slider or a button moves.
+  const typed = {};
+  const T = () => typed.temp ?? Math.pow(10, +$("#temp").value);
+  const P = () => typed.press ?? Math.pow(10, +$("#press").value);
   const near = (v, marks) => marks.reduce((a, m) => (v >= m[0] * 0.7 ? m : a), marks[0])[1];
   const T_MARKS = [[10, "deep space"], [300, "room"], [1500, "flame"], [5800, "Sun's surface"],
     [1.5e7, "Sun's core"], [1.5e8, "fusion reactor"], [8e8, "a few minutes after the Big Bang"],
@@ -677,7 +679,45 @@
   }
   $("#gifts").onclick = () => { save.gifts = !save.gifts; persist(); render(); };
   $("#sandbox").onclick = () => { save.sandbox = !save.sandbox; if (save.sandbox) save.folded = []; persist(); render(); };
-  $("#temp").oninput = $("#press").oninput = dials;
+  $("#temp").oninput = $("#press").oninput = (e) => { delete typed[e.target.id]; dials(); };
+  // A finger cannot place a slider finely enough for the narrow windows.
+  document.querySelectorAll("[data-nudge]").forEach((b) => {
+    b.onclick = () => { delete typed[b.dataset.nudge]; $("#" + b.dataset.nudge).stepUp(+b.dataset.by); dials(); };
+  });
+
+  // Reads "300", "3,000", "1e7", "3 billion" or "5\u00d710^-4". Returns null for anything else.
+  const WORDS = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
+  function readNumber(text) {
+    const m = text.toLowerCase().replace(/,|\s|k$|atm$/g, "").replace(/(\u00d7|x)10\^/, "e")
+      .match(/^(\d*\.?\d+(?:e[+-]?\d+)?)(thousand|million|billion|trillion)?$/);
+    return m && +m[1] > 0 ? +m[1] * (WORDS[m[2]] || 1) : null;
+  }
+  function typeInto(readout, id) {
+    const box = document.createElement("input"), slider = $("#" + id);
+    box.className = "readout";
+    box.inputMode = "decimal";
+    box.enterKeyHint = "done";
+    box.setAttribute("aria-label", readout.title);
+    box.placeholder = id === "temp" ? "kelvin" : "atm";
+    let open = true;
+    const close = (keep) => {
+      if (!open) return;
+      open = false;
+      const v = keep ? readNumber(box.value) : null;
+      if (v !== null) {
+        typed[id] = Math.min(10 ** +slider.max, Math.max(10 ** +slider.min, v));
+        slider.value = Math.log10(typed[id]);
+      }
+      box.replaceWith(readout);
+      dials();
+    };
+    box.onblur = () => close(true);
+    box.onkeydown = (e) => { if (e.key === "Enter") close(true); else if (e.key === "Escape") close(false); };
+    readout.replaceWith(box);
+    box.focus();
+  }
+  $("#tval").onclick = (e) => typeInto(e.currentTarget, "temp");
+  $("#pval").onclick = (e) => typeInto(e.currentTarget, "press");
 
   document.querySelectorAll("nav button").forEach((b) => {
     b.onclick = () => {

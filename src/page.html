@@ -46,9 +46,11 @@ section{display:flex;flex-direction:column;gap:14px}
 .filter{display:flex;flex-wrap:wrap;gap:6px}
 .filter input{flex-basis:100%;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--leaf);border:1px solid var(--brass);border-radius:6px;padding:6px 10px}
 .filter button{font-size:14px;padding:4px 10px}
-.dial{display:grid;grid-template-columns:1fr auto;column-gap:8px}
-.dial label{font-family:var(--display)}.dial output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--amber);text-shadow:0 0 8px #ff9a2e99;background:#0d0a07;border:1px solid #5a4020;border-radius:4px;padding:0 8px}
-.dial input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--brass)}
+.dial{display:grid;grid-template-columns:44px 1fr 44px;column-gap:8px;align-items:center}
+.dial label{grid-area:1/1/2/-1;justify-self:start;font-family:var(--display)}.dial .readout{grid-area:1/1/2/-1;justify-self:end;min-width:96px;min-height:36px;font:700 17px var(--body);text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--amber);text-shadow:0 0 8px #ff9a2e99;background:#0d0a07;border:1px solid #5a4020;border-radius:4px;padding:0 8px}
+.dial input.readout{width:150px}
+.dial input[type=range]{width:100%;min-width:0;height:34px;accent-color:var(--brass)}
+.dial [data-nudge]{width:44px;min-height:44px;padding:0;font-size:22px;touch-action:manipulation}
 .dial small{grid-column:1/-1;color:var(--soft);font-style:italic}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1}#waitrow{margin-top:12px}.hintbtn{margin-top:8px}
 #actions>#react{flex:1.4;font:700 20px var(--display);color:var(--dark);background:linear-gradient(var(--brass2),var(--copper));min-height:54px;border:2px solid #7a5320;box-shadow:0 0 14px #ffb34744,inset 0 1px 0 #fff7,0 2px 3px #000a;letter-spacing:.05em}
@@ -121,10 +123,10 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
         <button type="button" id="react">React</button>
       </div>
       <details class="panel" id="p-cond" open><summary><h3>Conditions</h3><small id="condsum"></small></summary>
-        <div class="dial"><label for="temp">Temperature</label><output id="tval"></output>
-          <input type="range" id="temp" min="1" max="13" step="0.05" value="2.45"><small id="tnote"></small></div>
-        <div class="dial"><label for="press">Pressure</label><output id="pval"></output>
-          <input type="range" id="press" min="-10" max="27" step="0.25" value="0"><small id="pnote"></small></div>
+        <div class="dial"><label for="temp">Temperature</label><button type="button" id="tval" class="readout" title="Type a temperature in K"></button>
+          <button type="button" data-nudge="temp" data-by="-1" aria-label="Temperature down one step">−</button><input type="range" id="temp" min="1" max="13" step="0.01" value="2.45"><button type="button" data-nudge="temp" data-by="1" aria-label="Temperature up one step">+</button><small id="tnote"></small></div>
+        <div class="dial"><label for="press">Pressure</label><button type="button" id="pval" class="readout" title="Type a pressure in atm"></button>
+          <button type="button" data-nudge="press" data-by="-1" aria-label="Pressure down one step">−</button><input type="range" id="press" min="-10" max="27" step="0.25" value="0"><button type="button" data-nudge="press" data-by="1" aria-label="Pressure up one step">+</button><small id="pnote"></small></div>
         <div class="row" id="sparkwrap" hidden>
           <button type="button" id="spark" aria-pressed="false">Spark: off</button>
           <button type="button" id="elec" aria-pressed="false">Current: off</button>

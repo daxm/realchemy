@@ -406,3 +406,16 @@ test("double beta decay is possible but all but never happens", () => {
   assert.ok(long.survived[0].chance > 0);
   assert.equal(Engine.wait(DATA, { "128Te": 1 }, 3.1556926e16, () => 0).decayed.length, 1);
 });
+
+test("every recipe's window has a stop on the dials", () => {
+  const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "../src/page.html"), "utf8");
+  for (const [dial, lo, hi] of [["temp", "tmin", "tmax"], ["press", "pmin", "pmax"]]) {
+    const [, min, max, step] = page.match(new RegExp(`id="${dial}" min="([^"]+)" max="([^"]+)" step="([^"]+)"`));
+    const stops = [];
+    for (let i = 0; +min + i * step <= +max + 1e-9; i++) stops.push(10 ** (+min + i * step));
+    for (const r of DATA.reactions) {
+      if (r[lo] && r[hi] && r[lo] >= r[hi]) continue; // deliberately impossible
+      assert.ok(stops.some((v) => !(v < r[lo]) && !(v > r[hi])), `${r.id}: no ${dial} stop`);
+    }
+  }
+});
