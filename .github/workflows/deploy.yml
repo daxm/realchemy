@@ -1,4 +1,4 @@
-name: Deploy to daxm.net
+name: Deploy to daxm.net and itch.io
 
 # Every push to main tells cPanel to pull the repo and run .cpanel.yml,
 # which copies dist/app into public_html/realchemy.
@@ -37,3 +37,23 @@ jobs:
           }
           call VersionControl/update --data-urlencode "branch=main"
           call VersionControlDeployment/create
+
+  # A separate job, so trouble at one site does not stop the other.
+  itch:
+    name: Upload to itch.io
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.ITCH_IO_API_KEY }}
+      ITCH_TARGET: daxmick/realchemy:html5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push the built app with butler, itch.io's upload tool
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "::notice::ITCH_IO_API_KEY is not set yet, so nothing was sent to itch.io."
+            exit 0
+          fi
+          curl -sSfL -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push dist/app "$ITCH_TARGET" --userversion "$(cat VERSION)" --if-changed

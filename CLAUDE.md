@@ -39,5 +39,6 @@ Open:
 
 ## Running it
 
+- A push to main deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
 - LAN server: `python3 -m http.server 8899 --bind 0.0.0.0 --directory dist/app` (8000 and 8765 are used by other apps). `ufw` is on, so other devices may need port 8899 allowed.
 - The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project, and send screenshots.
