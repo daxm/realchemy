@@ -39,7 +39,8 @@ const Engine = (() => {
 
   const MODE_TEXT = {
     "B-": "beta-minus decay: a neutron turns into a proton, and an electron and an antineutrino fly off.",
-    "B+": "beta-plus decay or electron capture: a proton turns into a neutron.",
+    "B+": "beta-plus decay: a proton turns into a neutron, and a positron and a neutrino fly off.",
+    EC: "electron capture: the nucleus swallows an electron, and a proton turns into a neutron.",
     A: "alpha decay: it ejects a helium-4 nucleus.",
     p: "proton emission: it simply ejects a proton.",
     n: "neutron emission: it simply ejects a neutron.",
@@ -115,6 +116,22 @@ const Engine = (() => {
     };
   }
 
+  // A proton-rich nucleus can turn a proton into a neutron two ways: throw out a positron, or capture
+  // an electron. This is the share (0 to 1) that throws out a positron, for the many nuclei where the
+  // table does not say. It is only asked when a positron is possible at all.
+  //   spare: energy left after paying for the positron, in keV (more than 0)
+  //   Z: protons in the decaying nucleus
+  function positronFraction(spare, Z) {
+    // A smooth curve: nearly all capture when little is spare, nearly all positron when a lot is.
+    // The half-way point rises with Z, because heavy nuclei hold their inner electrons close and
+    // capture them more readily. Chosen against the table's measured splits plus carbon-11 (99.8%
+    // positron), fluorine-18 (97%) and copper-64 (about 29% of its B+ branch). Heavy nuclei scatter
+    // widely around it.
+    const half = 11 * Z ** (4 / 3);
+    const x = (spare / half) ** 2;
+    return x / (1 + x);
+  }
+
   // All the ways one nucleus can decay, each with its share of the decays.
   function decays(data, id) {
     if (data.decayCache[id]) return data.decayCache[id];
@@ -124,8 +141,16 @@ const Engine = (() => {
     if (row && row[3]) {
       const [Z, A, , half, modes] = row;
       const dp = row[2];
-      for (const [mode, share] of modes) {
-        const to = { "B-": [Z + 1, A], "B+": [Z - 1, A], A: [Z - 2, A - 4], p: [Z - 1, A - 1], n: [Z, A - 1],
+      // Each B+ entry becomes up to two branches: positron emission and electron capture.
+      const split = modes.flatMap(([mode, share, measured]) => {
+        if (mode !== "B+") return [[mode, share, mode]];
+        const spare = dp - rowOf(data, Z - 1, A)?.[2] - ELECTRON_PAIR;
+        const f = spare > 0 ? measured ?? positronFraction(spare, Z) : 0;
+        // A capture that is the only way keeps the id "B+", so saved games still find it.
+        return [["B+", share * f, "B+"], ["EC", share * (1 - f), f > 0 ? "EC" : "B+"]].filter((b) => b[1] > 0);
+      });
+      for (const [mode, share, tag] of split) {
+        const to = { "B-": [Z + 1, A], "B+": [Z - 1, A], EC: [Z - 1, A], A: [Z - 2, A - 4], p: [Z - 1, A - 1], n: [Z, A - 1],
           p2: [Z - 2, A - 2], n2: [Z, A - 2] }[mode];
         const d = rowOf(data, ...to);
         if (!d) continue;
@@ -133,10 +158,9 @@ const Engine = (() => {
         const out = { [daughter]: 1 }, inputs = { [id]: 1 };
         let emits = [], Q = dp - d[2];
         if (mode === "B-") emits = ["e", "anu"];
-        else if (mode === "B+") {
-          if (Q > ELECTRON_PAIR) emits = ["ep", "nu"];
-          else { inputs.e = 1; emits = ["nu"]; }
-        } else {
+        else if (mode === "B+") { emits = ["ep", "nu"]; Q -= ELECTRON_PAIR; }
+        else if (mode === "EC") { inputs.e = 1; emits = ["nu"]; }
+        else {
           const [piece, count, mass] = { A: ["he4", 1, 2424.916], p: ["p", 1, 7288.971], n: ["n", 1, 8071.318],
             p2: ["p", 2, 7288.971], n2: ["n", 2, 8071.318] }[mode];
           out[piece] = (out[piece] || 0) + count;
@@ -144,7 +168,7 @@ const Engine = (() => {
         }
         if (Q <= 0) continue;
         list.push({
-          id: `decay|${id}|${mode}`, kind: "decay", generated: true, half_life: half, share, Q, inputs, outputs: out, emits,
+          id: `decay|${id}|${tag}`, kind: "decay", generated: true, half_life: half, share, Q, inputs, outputs: out, emits,
           note: `${name(data, id)} turns into ${name(data, daughter)} by ${MODE_TEXT[mode]} Half-life: ${fmtSpan(half)}.`
             + (inputs.e ? " It needs an electron from the bench to capture." : ""),
           source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center.",
@@ -301,13 +325,13 @@ const Engine = (() => {
       if (!options.length) continue;
       const chance = 1 - Math.pow(2, -seconds / options[0].half_life);
       for (let i = 0, n = bench[id]; i < n; i++) {
-        const usable = options.filter((r) => fits(r, next));
-        if (random() >= chance || !usable.length) { survived.push({ reaction: options[0], chance }); continue; }
-        let pick = usable[0];
-        if (usable.length > 1) {
-          let roll = random() * usable.reduce((a, r) => a + r.share, 0);
-          pick = usable.find((r) => (roll -= r.share) <= 0) || pick;
+        let pick = options[0];
+        if (options.length > 1) {
+          let roll = random() * options.reduce((a, r) => a + r.share, 0);
+          pick = options.find((r) => (roll -= r.share) <= 0) || pick;
         }
+        // Choosing a capture with no electron to hand means it stays. The other ways do not speed up.
+        if (random() >= chance || !fits(pick, next)) { survived.push({ reaction: options[0], chance }); continue; }
         next = apply(pick, next);
         decayed.push(pick);
       }

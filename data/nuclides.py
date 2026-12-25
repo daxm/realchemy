@@ -2,6 +2,8 @@
 
 Each row is compact: [Z, A, mass excess in keV, half-life in seconds (0 = stable), modes].
 Modes is a list of [decay mode, percent]. The game works out reactions from these rows.
+A B+ entry has a third number where the split is measured: the share of it that emits a positron
+(the rest captures an electron).
 Anything that lives under 10^-20 seconds is dropped as a resonance.
 Decay modes kept: B- (beta minus), B+ (beta plus or electron capture), A (alpha),
 p, n, p2 (two protons), n2 (two neutrons). Fission and delayed emission are left out.
@@ -17,6 +19,20 @@ UNITS = {"ys": 1e-24, "zs": 1e-21, "as": 1e-18, "ps": 1e-12, "ns": 1e-9, "us": 1
          "Zy": 1e21 * YEAR, "Yy": 1e24 * YEAR}
 MODE_NAMES = {"B-": "B-", "B+": "B+", "EC": "B+", "EC+B+": "B+", "e+": "B+", "A": "A",
               "p": "p", "2p": "p2", "n": "n", "2n": "n2"}
+
+
+# Splits the table does not list but that matter. Potassium-40 emits a positron in about 0.001% of
+# all its decays, out of the 10.72% on its B+ branch.
+POSITRON_SHARE = {(19, 40): 0.001 / 10.72}
+
+
+def positron_share(text):
+    """The measured share of a B+ branch that emits a positron, or None if the line does not say."""
+    found = dict(re.findall(r"(?:^|;)\s*(e\+|EC)\s*[=~]\s*([\d.]+)", text))
+    if len(found) < 2:
+        return None
+    total = float(found["e+"]) + float(found["EC"])
+    return round(float(found["e+"]) / total, 6) if total else None
 
 
 def modes_of(text):
@@ -53,8 +69,12 @@ def _read():
         if 0 < seconds < 1e-20:
             continue  # a resonance: gone before it is a nucleus. Beryllium-8 (82 as) is kept.
         text = line[119:]
+        modes = modes_of(text)
+        share = POSITRON_SHARE.get((z, a), positron_share(text))
+        if share is not None:
+            modes = [m + [share] if m[0] == "B+" else m for m in modes]
         ab = re.search(r"IS=([\d.]+)", text)
-        yield dict(row=[z, a, round(float(mass), 3), seconds, modes_of(text)],
+        yield dict(row=[z, a, round(float(mass), 3), seconds, modes],
                    abundance=float(ab[1]) if ab else 0.0)
 
 

@@ -295,3 +295,30 @@ test("carbon makes monoxide only when oxygen is short", () => {
   assert.deepStrictEqual(burn(2, 2), { C: 1, O2: 1, CO2: 1 });
   assert.strictEqual(burn(2, 2, 2800).CO, 2); // too hot for the dioxide to hold together
 });
+
+test("beta-plus splits into positron and capture", () => {
+  const branches = (id) => Object.fromEntries(Engine.decays(DATA, id).map((r) => [r.id.split("|")[2], r]));
+  // Potassium-40 almost always captures; a positron is about one in ten thousand of that branch.
+  const k = branches("40K");
+  assert.ok(k["B+"].share < 0.002 && k.EC.share > 10.7);
+  assert.equal(k["B+"].energy, "0.482 MeV");
+  assert.equal(k.EC.energy, "1.504 MeV");
+  // Sodium-22's split is measured.
+  const na = branches("22Na");
+  assert.ok(Math.abs(na["B+"].share - 90.57) < 0.01);
+  assert.equal(na["B+"].energy, "1.821 MeV");
+  assert.equal(na.EC.inputs.e, 1);
+  // With no electron on the bench, a capture cannot happen and positrons do not take its place.
+  const out = Engine.wait(DATA, { "40K": 1 }, 1e30, () => 0.95);
+  assert.deepEqual(out.bench, { "40K": 1 });
+});
+
+test("unmeasured beta-plus splits follow the curve", () => {
+  const positronShare = (id) => {
+    const of = Object.fromEntries(Engine.decays(DATA, id).map((r) => [r.id.split("|")[2], r.share]));
+    return (of["B+"] || 0) / ((of["B+"] || 0) + (of.EC || 0));
+  };
+  assert.ok(positronShare("11C") > 0.95); // real: 99.8%
+  assert.ok(positronShare("18F") > 0.85); // real: 97%
+  assert.ok(positronShare("65Zn") < 0.1); // real: 1.4%
+});
