@@ -8,7 +8,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Nothing is published unless the tests pass.
+  test:
+    name: Run the tests
+    runs-on: ubuntu-latest
+    steps:
+      # cPanel pulls main whatever branch a manual run starts from, so main is what gets tested.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node --test tests/engine.test.js
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     env:
       CPANEL_HOST: daxm.net
@@ -41,6 +53,7 @@ jobs:
   # A separate job, so trouble at one site does not stop the other.
   itch:
     name: Upload to itch.io
+    needs: test
     # A manual run can be started from any branch, but only main is published.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -55,10 +68,6 @@ jobs:
       - name: Download butler and check it
         run: |
           curl -sSfL -o "$RUNNER_TEMP/butler.zip" "https://broth.itch.zone/butler/linux-amd64/$BUTLER_VERSION/archive/default"
-          if [ -z "$BUTLER_SHA256" ]; then
-            echo "::notice::No checksum pinned yet. This download is $(sha256sum "$RUNNER_TEMP/butler.zip" | cut -d' ' -f1)"
-            exit 0
-          fi
           echo "$BUTLER_SHA256  $RUNNER_TEMP/butler.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
           chmod +x "$RUNNER_TEMP/butler/butler"
@@ -66,8 +75,8 @@ jobs:
         env:
           BUTLER_API_KEY: ${{ secrets.ITCH_IO_API_KEY }}
         run: |
-          if [ -z "$BUTLER_API_KEY" ] || [ -z "$BUTLER_SHA256" ]; then
-            echo "::notice::Nothing was sent to itch.io: the key or the butler checksum is not set yet."
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "::notice::Nothing was sent to itch.io: the key is not set."
             exit 0
           fi
           "$RUNNER_TEMP/butler/butler" push dist/app "$ITCH_TARGET" --userversion "$(cat VERSION)" --if-changed

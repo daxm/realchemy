@@ -36,6 +36,7 @@ HAZARDS = {
     "cement": "Wet cement can burn skin.",
     "mortar": "Wet lime mortar can burn skin.",
     "solder": "Traditional solder contains lead. Wash hands after use.",
+    "NaF": "Poisonous if swallowed in quantity. Toothpaste holds only a little.",
     # Elements
     "Li": "Reacts with water, giving off hydrogen, which can burn.",
     "Na": "Bursts into flame or spits on contact with water.",

@@ -80,6 +80,10 @@ const Engine = (() => {
   }
 
   // ---- Reactions worked out from the table ----
+  // How hot two nuclei must be to get through their repulsion. A neutron (no protons) needs none.
+  const repulsionHeat = (Z1, Z2) => 1e7 * Math.pow(Z1 * Z2, 1.1);
+  // Worth suggesting: it releases energy, has a temperature that works, and no written recipe replaces it.
+  const worthSuggesting = (data, r) => r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs));
   function capture(data, a, b) {
     const [Z1, A1] = nucOf(data, a), [Z2, A2] = nucOf(data, b);
     const row = rowOf(data, Z1 + Z2, A1 + A2);
@@ -87,7 +91,7 @@ const Engine = (() => {
     const out = nid(data, row[0], row[1]);
     const Q = delta(data, a) + delta(data, b) - row[2];
     const neutron = !Z1 || !Z2;
-    const tmin = neutron ? null : 1e7 * Math.pow(Z1 * Z2, 1.1);
+    const tmin = neutron ? null : repulsionHeat(Z1, Z2);
     const tmax = Q > 0 ? (Q * KEV_PER_K) / 26 : null;
     let best = [null, tmax ? tmax / 3 : null];
     if (tmin && tmax) {
@@ -96,7 +100,7 @@ const Engine = (() => {
     }
     const [x, y] = [name(data, a), name(data, b)];
     return {
-      id: `cap|${a}|${b}`, kind: "nuclear", generated: true, Q,
+      id: `cap|${a}|${b}`, kind: "nuclear", Q,
       inputs: a === b ? { [a]: 2 } : { [a]: 1, [b]: 1 }, outputs: { [out]: 1 }, emits: ["gamma"],
       note: `${x} and ${y} join to make ${name(data, out)}. ` + (neutron
         ? "A neutron has no charge, so nothing repels it. This works at any temperature, which is how stars and neutron-star collisions build the heavy elements."
@@ -112,7 +116,7 @@ const Engine = (() => {
     const sym = data.sym[Z - 1];
     const tmax = 1e4 * Math.sqrt(Z);
     return {
-      id: `atom|${id}`, kind: "atomic", generated: true,
+      id: `atom|${id}`, kind: "atomic",
       inputs: { [id]: 1, e: Z }, outputs: { [sym]: 1 }, emits: ["gamma"],
       note: `${name(data, id)} gathers ${Z} electron${Z > 1 ? "s" : ""} and becomes a neutral ${data.elements[Z - 1][1].toLowerCase()} atom. Which isotope it was no longer matters to the chemistry. Only the number of electrons does.`,
       source: "Ionisation energies: NIST. Temperatures are rounded for play.",
@@ -160,7 +164,7 @@ const Engine = (() => {
       out[b] = (out[b] || 0) + 1;
       out.n = (out.n || 0) + spare;
       return {
-        id: `decay|${id}|SF${i}`, kind: "decay", generated: true, fission: true, half_life: half,
+        id: `decay|${id}|SF${i}`, kind: "decay", fission: true, half_life: half,
         share: (share * weight) / total, Q, inputs: { [id]: 1 }, outputs: out, emits: ["gamma"],
         note: `${name(data, id)} splits into ${name(data, a)} and ${name(data, b)} and throws off ${spare} neutrons. This is spontaneous fission. It can split many ways, and this is one of them. Half-life: ${fmtSpan(half)}.${ageNote(half)}`,
         source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center. Which pieces come out is simplified to a few common splits.",
@@ -207,7 +211,7 @@ const Engine = (() => {
         }
         if (Q <= 0) continue;
         list.push({
-          id: `decay|${id}|${tag}`, kind: "decay", generated: true, half_life: half, share, Q, inputs, outputs: out, emits,
+          id: `decay|${id}|${tag}`, kind: "decay", half_life: half, share, Q, inputs, outputs: out, emits,
           double: mode === "2B-",
           note: `${name(data, id)} turns into ${name(data, daughter)} by ${MODE_TEXT[mode]} Half-life: ${fmtSpan(half)}.${ageNote(half)}`
             + (inputs.e ? " It needs an electron from the bench to capture." : ""),
@@ -309,6 +313,7 @@ const Engine = (() => {
   function explainNothing(data, bench, c) {
     const ids = Object.keys(bench).filter((i) => !LOOSE.has(i));
     if (!Object.keys(bench).length) return { text: "The bench is empty. Tap an ingredient to add it, or tap Hint for a suggestion." };
+    if (!ids.length) return { text: "Gamma rays, neutrinos and positrons do nothing here. Add something else." };
     if (ids.every((i) => i === "u" || i === "d")) {
       const n = (bench.u || 0) + (bench.d || 0);
       if (n < 3) return { text: "Protons and neutrons are made of three quarks. Add more." };
@@ -342,7 +347,7 @@ const Engine = (() => {
 
   function react(data, bench, c, random = Math.random) {
     c = { ...c, bench };
-    const written = data.reactions.filter((r) => r.kind !== "decay" && fits(r, bench));
+    const written = data.reactions.filter((r) => fits(r, bench));
     const candidates = [...written, ...generated(data, bench)].sort((a, b) => size(b) - size(a));
     // A recipe for when something is scarce (carbon monoxide) gives way if there is plenty of it.
     const plenty = (r) => r.short && (bench[r.short[0]] || 0) >= (bench[r.short[1]] || 0);
@@ -365,15 +370,23 @@ const Engine = (() => {
     return (nuc && rowOf(data, ...nuc)?.[3]) || 0;
   }
 
+  // A wait may be at most this many times as long as the decay takes, so the player has to know the
+  // half-life roughly. A short wait is always allowed, so nobody has to deal in milliseconds.
+  const PATIENCE = 1000, ALWAYS_ALLOWED = 60; // seconds
+
   // Each unstable particle decays with probability 1 - 2^(-time / half-life).
   // When a nucleus can decay more than one way, the table's percentages choose.
   function wait(data, bench, seconds, random = Math.random) {
     let next = { ...bench };
-    const decayed = [], survived = [], stuck = [];
+    const decayed = [], survived = [], stuck = [], tooLong = [];
     for (const id of Object.keys(bench)) {
       const options = decays(data, id);
       if (!options.length) {
         if (halfLife(data, id)) stuck.push(id);
+        continue;
+      }
+      if (seconds > Math.max(ALWAYS_ALLOWED, PATIENCE * options[0].wait)) {
+        tooLong.push({ id, reaction: options[0] });
         continue;
       }
       // expm1 keeps very small chances accurate, where 1 - 2^x would lose them to rounding.
@@ -385,12 +398,18 @@ const Engine = (() => {
           pick = options.find((r) => (roll -= r.share) <= 0) || pick;
         }
         // Choosing a capture with no electron to hand means it stays. The other ways do not speed up.
-        if (random() >= chance || !fits(pick, next)) { survived.push({ reaction: options[0], chance }); continue; }
+        const kept = random() >= chance;
+        if (kept || !fits(pick, next)) {
+          // Stuck for want of an electron, not just lucky: every way needs one, or the way it would have gone does.
+          const needsElectron = !next.e && (!kept || options.every((r) => r.inputs.e));
+          survived.push({ id, reaction: options[0], chance, needsElectron });
+          continue;
+        }
         next = apply(pick, next);
         decayed.push(pick);
       }
     }
-    return { bench: next, decayed, survived, stuck };
+    return { bench: next, decayed, survived, stuck, tooLong };
   }
 
   // A nudge toward something the player can make with what they already have but has not found yet.
@@ -410,7 +429,7 @@ const Engine = (() => {
     seen.add(id);
     let best = it.gift ? levelOf(data, it.gift, seen) : Infinity;
     for (const r of data.reactions) {
-      if (r.kind === "decay" || !r.outputs[id]) continue;
+      if (!r.outputs[id]) continue;
       best = Math.min(best, Math.max(...Object.keys(r.inputs).concat(r.cat || []).map((i) => levelOf(data, i, seen))));
     }
     seen.delete(id);
@@ -428,8 +447,8 @@ const Engine = (() => {
   function hintOptions(data, have, known) {
     const isNew = (o) => data.items[o] && !data.items[o].gift && !known.has(o) && (data.items[o].shelf || nucOf(data, o));
     const fresh = (r) => Object.keys(r.outputs).some(isNew);
-    const options = data.reactions.filter((r) => r.kind !== "decay"
-      && Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i)) && fresh(r));
+    const options = data.reactions.filter((r) =>
+      Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i)) && fresh(r));
 
     // The lightest nuclei matter most; the most recent ones are where the player is working.
     const all = [...have].filter((i) => nucOf(data, i));
@@ -438,7 +457,7 @@ const Engine = (() => {
     nuclei.forEach((a, i) => {
       for (const b of nuclei.slice(i)) {
         const r = capture(data, a, b);
-        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) options.push(r);
+        if (worthSuggesting(data, r) && fresh(r)) options.push(r);
       }
       // A way of decaying that almost never happens is no use as a suggestion.
       for (const r of decays(data, a)) if (r.share >= 1 && fresh(r) && (!r.inputs.e || have.has("e"))) options.push(r);
@@ -505,7 +524,7 @@ const Engine = (() => {
     };
     const effortOf = (r) => (r.inputs.n ? 1 : r.inputs.p ? 2 : 3);
     for (const r of data.reactions) {
-      if (r.kind === "decay" || !Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))) continue;
+      if (!Object.keys(r.inputs).concat(r.cat || []).every((i) => have.has(i))) continue;
       for (const o of Object.keys(r.outputs)) offer(o, effortOf(r), r.tmin || 0, r);
     }
     for (const a of held.values()) {
@@ -524,12 +543,12 @@ const Engine = (() => {
         const Za = Math.floor(key1000 / 1000), Aa = key1000 % 1000;
         const b = held.get((Z - Za) * 1000 + (A - Aa));
         if (Za > Z || !b) continue;
-        const heat = Za && Z - Za ? 1e7 * Math.pow(Za * (Z - Za), 1.1) : 0;
+        const heat = repulsionHeat(Za, Z - Za);
         const effort = a === "n" || b === "n" ? 1 : a === "p" || b === "p" ? 2 : 3;
         const best = ways.get(o);
         if (best && (best[0] < effort || (best[0] === effort && best[1] <= heat))) continue;
         const r = capture(data, a, b);
-        if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs))) offer(o, effort, heat, r);
+        if (worthSuggesting(data, r)) offer(o, effort, heat, r);
       }
     }
     const rank = ([o, [effort]]) => {
@@ -560,7 +579,7 @@ const Engine = (() => {
       : `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
     if (filling) text[0] = `Filling a gap. ${text[0]}`;
     if (level >= 3) {
-      if (r.kind === "decay") text.push(`${r.wait > r.half_life * 1.5 ? `This way of decaying takes about ${fmtSpan(r.wait)} on average` : `Its half-life is ${fmtSpan(r.half_life)}`}, so pick a wait of about that length or longer.${ageNote(r.wait)}`);
+      if (r.kind === "decay") text.push(`${r.wait > r.half_life * 1.5 ? `This way of decaying takes about ${fmtSpan(r.wait)} on average` : `Its half-life is ${fmtSpan(r.half_life)}`}, so ${r.wait < ALWAYS_ALLOWED ? "a 1 minute wait is plenty" : `pick a wait of about that length, or longer, but no more than ${PATIENCE.toLocaleString("en-US")} times as long`}.${ageNote(r.wait)}`);
       else {
         const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
         const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
@@ -582,6 +601,6 @@ const Engine = (() => {
     return [item.name, item.symbol, plain, item.element].some((s) => s && s.toLowerCase().includes(q));
   }
 
-  return { react, wait, quality, fmtT, fmtSpan, ageNote, matches, hint, nearby, expand, reactionById, capture, atom, decays, halfLife, generated, nid };
+  return { react, wait, quality, fmtT, fmtSpan, ageNote, matches, hint, nearby, expand, reactionById, capture, atom, decays, halfLife, nid };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

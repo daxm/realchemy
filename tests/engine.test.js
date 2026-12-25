@@ -121,6 +121,41 @@ test("isotopes decay by the mode and share the table gives", () => {
   assert.deepEqual(Engine.wait(DATA, { "7Be": 1, e: 1 }, 1e9, () => 0.1).bench, { "7Li": 1, nu: 1 });
 });
 
+test("waiting says when a capture is held up for want of an electron", () => {
+  const starved = (bench, roll) => Engine.wait(DATA, bench, 31556926, () => roll).survived[0].needsElectron;
+  assert.equal(starved({ "7Be": 1 }, 0.1), true);
+  assert.equal(starved({ "7Be": 1 }, 0.999), true); // it can only capture, so luck makes no difference
+  assert.equal(starved({ "7Be": 1, e: 1 }, 0.999), false);
+  assert.equal(starved({ "14C": 1 }, 0.999), false); // no electron wanted
+});
+
+test("loose particles alone are not mistaken for quarks", () => {
+  assert.match(go({ gamma: 1 }, 300).text, /do nothing/);
+});
+
+test("a wait far longer than the half-life shows nothing", () => {
+  const year = 31556926, th = { "234Th": 1 }; // half-life 24 days
+  assert.equal(Engine.wait(DATA, th, year, () => 0).decayed.length, 1);
+  const long = Engine.wait(DATA, th, 100 * year, () => 0);
+  assert.deepEqual(long.bench, th);
+  assert.equal(long.tooLong[0].id, "234Th");
+  // Very short-lived nuclei can always be waited on for a minute.
+  assert.equal(Engine.wait(DATA, { "259Fm": 1 }, 60, () => 0).tooLong.length, 0);
+});
+
+// The waits on offer must leave no gap: every half-life from a minute to a billion years needs one
+// that is at least as long, and not too long.
+test("the menu has a fitting wait for every half-life", () => {
+  const page = require("fs").readFileSync(__dirname + "/../src/page.html", "utf8");
+  const spans = [...page.split('id="span"')[1].split("</select>")[0].matchAll(/value="([^"]+)"/g)].map((m) => +m[1]);
+  for (const row of DATA.nuclides) {
+    const [r] = Engine.decays(DATA, Engine.nid(DATA, row[0], row[1]));
+    if (!r || r.wait < 60 || r.wait > spans.at(-1)) continue;
+    const fit = spans.find((s) => s >= r.wait);
+    assert.ok(fit <= 1000 * r.wait, r.id);
+  }
+});
+
 test("search finds names, symbols and elements", () => {
   const m = (id, q) => Engine.matches(item(id), q);
   assert.ok(m("56Fe", "iron") && m("56Fe", "fe") && m("56Fe", "56fe") && !m("56Fe", "gold"));
@@ -161,7 +196,7 @@ test("everything in the collection can be reached", () => {
   };
   const keyToId = (k) => Engine.nid(DATA, Math.floor(k / 1000), k % 1000);
   const give = (id) => { if (have.has(id)) return false; have.add(id); if (item(id).nuc) addNucleus(id); return true; };
-  const hands = DATA.reactions.filter((r) => r.kind !== "decay");
+  const hands = DATA.reactions;
   for (let changed = true; changed;) {
     changed = false;
     for (const r of hands) {
@@ -326,7 +361,7 @@ test("beta-plus splits into positron and capture", () => {
   assert.equal(na["B+"].energy, "1.821 MeV");
   assert.equal(na.EC.inputs.e, 1);
   // With no electron on the bench, a capture cannot happen and positrons do not take its place.
-  const out = Engine.wait(DATA, { "40K": 1 }, 1e30, () => 0.95);
+  const out = Engine.wait(DATA, { "40K": 1 }, 1e18, () => 0.95);
   assert.deepEqual(out.bench, { "40K": 1 });
 });
 
@@ -346,7 +381,7 @@ test("heavy nuclei split in two, keeping every proton and neutron", () => {
   assert.ok(Math.abs(splits.reduce((a, r) => a + r.share, 0) - 3.1) < 0.1);
   for (const r of splits) assert.ok(r.Q > 150000 && r.Q < 260000, `${r.id} ${r.Q}`);
   assert.ok(Engine.decays(DATA, "259Fm").every((r) => r.fission));
-  const out = Engine.wait(DATA, { "259Fm": 1 }, 1e6, () => 0);
+  const out = Engine.wait(DATA, { "259Fm": 1 }, 60, () => 0);
   assert.equal(out.decayed.length, 1);
   assert.ok(out.bench.n >= 2);
 });

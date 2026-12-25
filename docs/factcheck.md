@@ -73,7 +73,7 @@ How far to trust it:
 | Barium | Its sulfate makes guts show up on X-rays. | confirmed | https://en.wikipedia.org/wiki/Barium |
 | Lanthanum | Improves camera lenses. | confirmed | https://en.wikipedia.org/wiki/Lanthanum |
 | Cerium | Makes the sparks in lighter flints. | confirmed | https://en.wikipedia.org/wiki/Cerium |
-| Praseodymium | Part of the glass in some welders' goggles. | corrected | https://en.wikipedia.org/wiki/Praseodymium |
+| Praseodymium | Part of the glass in glassblowers' goggles, which blocks a glaring yellow light. | corrected | https://en.wikipedia.org/wiki/Praseodymium |
 | Neodymium | Makes very strong magnets. | confirmed | https://en.wikipedia.org/wiki/Neodymium |
 | Promethium | Radioactive and almost absent from nature. | confirmed | https://en.wikipedia.org/wiki/Promethium |
 | Samarium | Makes magnets that survive heat. | confirmed | https://en.wikipedia.org/wiki/Samarium |
@@ -199,13 +199,13 @@ How far to trust it:
 | Ethylene | Ripens fruit and makes plastic. | confirmed | see the Wikipedia page of the substance |
 | Propane | Barbecue gas. | not confirmed | see the Wikipedia page of the substance |
 | Butane | Lighter fuel. | not confirmed | see the Wikipedia page of the substance |
-| Octane | A yardstick for petrol. | confirmed | see the Wikipedia page of the substance |
+| Octane | Found in petrol. The octane rating is named for a branched form of it, iso-octane. | confirmed | see the Wikipedia page of the substance |
 | Benzene | A ring of six carbons at the heart of countless molecules. | confirmed | see the Wikipedia page of the substance |
 | Glucose | Photosynthesis. Almost all food starts here. | confirmed | see the Wikipedia page of the substance |
-| Table sugar | Plants join glucose to fructose, a rearranged form of glucose. | corrected | see the Wikipedia page of the substance |
+| Table sugar | Plants join two simple sugars, glucose and fructose. | corrected | see the Wikipedia page of the substance |
 | Ethanol | Fermentation, the chemistry of beer and wine. | confirmed | see the Wikipedia page of the substance |
 | Lactic acid | Sours yoghurt, and builds up in hard-working muscle. | not confirmed | see the Wikipedia page of the substance |
-| Urea | In 1828 it showed that living chemistry is ordinary chemistry. | confirmed | see the Wikipedia page of the substance |
+| Urea | A common fertiliser. In 1828 it was made from non-living chemicals, by another route, showing that living chemistry is ordinary chemistry. | confirmed | see the Wikipedia page of the substance |
 | Glycine | Sparks through simple gases made amino acids in the Miller-Urey experiment. | confirmed | see the Wikipedia page of the substance |
 | Alanine | An amino acid also found in meteorites. | confirmed | see the Wikipedia page of the substance |
 
@@ -248,7 +248,7 @@ How far to trust it:
 | Charcoal | Wood heated without air. | confirmed | see the Wikipedia page of the material |
 | Polyethylene | The most common plastic. | confirmed | see the Wikipedia page of the material |
 | Dough | Flour, water and salt. | not confirmed | see the Wikipedia page of the material |
-| Bread | Yeast's gas makes it rise; heat browns it. | confirmed | see the Wikipedia page of the material |
+| Bread | Yeast's gas makes the dough rise before baking. The oven then kills the yeast and browns the crust. | confirmed | see the Wikipedia page of the material |
 
 ## Safety warnings
 
@@ -367,6 +367,8 @@ Checked against about 60 claims. Changed lines are listed below. Still not confi
 ## Added after the check
 
 Fructose, made from glucose with an enzyme at 325-360 K (industry runs glucose isomerase at about 55-60 C: https://water.lsbu.ac.uk/water/enztech/hfcs.html). Table sugar now takes glucose plus fructose. Real reactions of this kind give a mixture of the two sugars, and plants work through phosphate forms of them.
+
+The sodium fluoride warning was added after the check and has not been compared with a page.
 
 ## Known simplifications
 

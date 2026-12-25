@@ -87,7 +87,8 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
 #discovery[open]{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 #discovery .chip{margin:14px auto;min-width:130px;min-height:100px;justify-content:center;transform-origin:center;pointer-events:none}
 #discovery .chip b{font-size:40px}
-#discovery button.go{width:100%;margin-top:12px;font:700 18px var(--display);color:var(--dark);background:linear-gradient(var(--brass2),var(--copper))}
+#discovery button.go{width:100%;margin-top:12px}
+#discovery button.go,#update{font:700 18px var(--display);color:var(--dark);background:linear-gradient(var(--brass2),var(--copper))}
 .chip.arriving{visibility:hidden}
 .chip.flying{position:fixed;margin:0;z-index:10;pointer-events:none;background:var(--leaf);transform-origin:top left}
 .chip.landed{animation:land .5s ease-out}
@@ -117,7 +118,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
     <button type="button" data-view="library" aria-pressed="false">Collection</button>
     <button type="button" data-view="hall" aria-pressed="false">Seals</button>
   </nav>
-  <button type="button" id="update" class="go" hidden>Update ready: tap to reload</button>
+  <button type="button" id="update" hidden>Update ready: tap to reload</button>
   <main>
     <section id="lab">
       <div id="result" aria-live="polite"><h2>Begin with quarks</h2><p>Three of them, in the right mix, make something. Think about how hot the newborn universe was.</p></div>
@@ -139,7 +140,7 @@ textarea{width:100%;background:var(--leaf);border:1px solid var(--brass);border-
           <button type="button" id="light" aria-pressed="false">Light: off</button>
         </div>
         <div class="row" id="waitrow">
-        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option><option value="31556926">1 year</option><option value="3155692600">100 years</option><option value="3.1556926e13">1 million years</option><option value="3.1556926e16">1 billion years</option></select>
+        <select id="span" aria-label="How long to wait"><option value="60">1 minute</option><option value="600" selected>10 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option><option value="31556926">1 year</option><option value="3155692600">100 years</option><option value="3.1556926e11">10,000 years</option><option value="3.1556926e13">1 million years</option><option value="3.1556926e16">1 billion years</option></select>
           <button type="button" id="wait">Wait</button>
         </div>
       </details>

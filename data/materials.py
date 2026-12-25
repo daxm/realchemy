@@ -4,7 +4,7 @@ These have no single formula, so they are recipes, not balanced equations.
 One per line:  id | name | symbol | recipe | conditions | fact
 A recipe of "gift" makes the item a free gift once the item named in the conditions column is found.
 Conditions use the same words as chemistry.py.
-This list leaves out explosives and anything toxic on purpose.
+Dangerous ones carry a warning in hazards.py. Explosives stay out.
 """
 
 MATERIALS = """

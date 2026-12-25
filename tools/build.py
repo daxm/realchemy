@@ -1,7 +1,6 @@
-"""Validate the data, then build the installable app and a one-file preview."""
+"""Validate the data, then build the installable app."""
 import hashlib
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -44,13 +43,9 @@ def main():
     number = next_version(page + "".join(scripts) + (SRC / "update.js").read_text() + Path(__file__).read_text() + art)
     scripts.insert(0, f'window.REALCHEMY_VERSION="{number}";')
 
-    preview = page + "".join(f"<script>\n{s}\n</script>\n" for s in scripts)
-    (DIST / "preview.html").write_text(preview)
-
     APP.mkdir(parents=True, exist_ok=True)
     head_end = page.index("</style>") + len("</style>")
     head, body = page[:head_end], page[head_end:]
-    head = re.sub(r'<meta name="claude:[^>]+>\n', "", head)
     html = (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
@@ -86,7 +81,7 @@ def main():
         'self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("realchemy-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));\n'
         'self.addEventListener("fetch",e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));\n'
     )
-    print(f"built version {number}: {APP} and {DIST / 'preview.html'}")
+    print(f"built version {number}: {APP}")
 
 
 if __name__ == "__main__":

@@ -22,12 +22,11 @@
   const real = (id) => (id === H1 ? "p" : id);
 
   const fresh = () => ({ found: [], badges: [], done: [], sandbox: false, gifts: false, folded: [] });
-  // Older saves used other names for two decays.
-  const ALIAS = { ndecay: "decay|n|B-", tdecay: "decay|t|B-" };
   const clean = (s) => ({
     found: (s.found || []).filter((k) => DISC.has(k)),
     badges: (s.badges || []).filter((k) => DATA.badges.some((b) => b.id === k)),
-    done: [...new Set((s.done || []).map((k) => ALIAS[k] || k))].filter((k) => Engine.reactionById(DATA, k)),
+    // reactionById also translates the names older saves used.
+    done: [...new Set((s.done || []).map((k) => Engine.reactionById(DATA, k)?.id).filter(Boolean))],
     sandbox: !!s.sandbox,
     gifts: !!s.gifts,
     folded: (s.folded || []).filter((k) => typeof k === "string"),
@@ -622,15 +621,29 @@
     const seconds = +$("#span").value;
     const out = Engine.wait(DATA, bench, seconds);
     bench = out.bench;
+    // Said whether or not something else decayed, so a wait that was too long never passes in silence.
+    const long = out.tooLong[0];
+    let tooLong = "";
+    if (long) {
+      const r = long.reaction, what = DATA.items[long.id].name;
+      // A rare way of decaying takes far longer than the half-life, so say which figure matters.
+      const takes = r.wait > r.half_life * 1.5 ? `This way of decaying takes ${what} about ${Engine.fmtSpan(r.wait)}` : `${what} has a half-life of ${Engine.fmtSpan(r.half_life)}`;
+      tooLong = `${takes}. Waiting ${$("#span").selectedOptions[0].text} is far too long: it would have decayed long before you looked. Try a shorter wait.`;
+    }
     if (out.decayed.length) {
       const found = discovering(() =>
         out.decayed.flatMap((r) => record(r, r.double ? ["unreachable"] : BADGE_FOR_DECAY[r.id] || [])));
       // With several decays at once, a split is the one worth showing.
       const r = out.decayed.find((d) => d.double) || out.decayed.find((d) => d.fission) || out.decayed[0];
-      report(r.double ? "The unreachable happened" : r.fission ? "It split in two" : "Something decayed", r.note, { ok: true, reaction: r, news: found.news });
+      report(r.double ? "The unreachable happened" : r.fission ? "It split in two" : "Something decayed", r.note, { ok: true, reaction: r, news: tooLong ? [...found.news, tooLong] : found.news });
       render();
       found.show();
       return;
+    } else if (out.survived.some((s) => s.needsElectron)) {
+      const what = DATA.items[out.survived.find((s) => s.needsElectron).id].name;
+      report("It needs an electron", `${what} could not capture an electron, because there is none on the bench. Add one and wait again.`);
+    } else if (tooLong) {
+      report("Far too long", tooLong);
     } else if (out.survived.length) {
       const pct = out.survived[0].chance * 100;
       report("Still there", `It survived this time. The chance of decay over that wait was ${pct < 0.01 ? "under 0.01" : +pct.toPrecision(2)}%.${Engine.ageNote(out.survived[0].reaction.half_life)}`);
@@ -684,7 +697,7 @@
   $("#restore").onclick = () => {
     try {
       const restored = clean(JSON.parse(atob($("#code").value.trim())));
-      save = restored; bench = {}; persist(); render();
+      save = restored; bench = {}; record(null); render(); idle();
       $("#backupmsg").textContent = "Progress restored.";
     } catch (_) {
       $("#backupmsg").textContent = "That code didn't work. Paste the whole backup code and try again.";

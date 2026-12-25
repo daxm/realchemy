@@ -15,7 +15,7 @@ Use git in whatever manner makes the most sense for this project, including comm
   - `hazards.py`: warning text for dangerous items (radioactivity is worked out in `src/app.js`)
   - `seals.py`: the seals and what earns each one
   - `materials.py`: alloys, minerals, glass, cement and other mixtures, plus the living helpers (yeast, enzymes, leaf)
-  - `nuclides.py` and `source/`: the isotope table, read from the unchanged IAEA files (AME2020, NUBASE2020)
+  - `nuclides.py` and `source/`: the isotope table, read from the unchanged IAEA file NUBASE2020 (its masses are AME2020's)
 - Nuclear reactions are NOT stored. `src/engine.js` works out captures, decays and atom formation at run time from the isotope table (about 3,400 nuclei). Item ids for isotopes look like `56Fe`; six old ids (`p`, `n`, `d2`, `t`, `he3`, `he4`) are kept.
 - Content rule (changed December 2026 at the user's request): hazardous substances from textbook chemistry may be in the recipes if `data/hazards.py` gives them a warning. No explosives, chemical weapons, cyanides or recipes for household-product accidents. An early draft with a wider list was stopped by a safety check.
 - After changing `data/` or `src/`, run `python3 tools/build.py`, then `node --test tests/engine.test.js` (about 10 seconds, it includes a walk from quarks that proves everything can be reached).
@@ -24,10 +24,11 @@ Use git in whatever manner makes the most sense for this project, including comm
 
 ## Where things stand (24 December 2026)
 
-The data now covers the whole chart of nuclides, all 118 elements, 67 molecules and 36 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
+The data now covers the whole chart of nuclides, all 118 elements, 68 molecules and 36 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
 
 Open:
 - Left as is after an outside review (24 December 2026): duralumin and bronze proportions, kaolin and lime mortar conditions, technetium's mass of [97]. Annihilation is not modelled.
+- One Wait is one decay step, on purpose (the user wants each link of a chain seen). A wait more than 1,000 times the decay time shows nothing (`PATIENCE` in `src/engine.js`; 1 minute is always allowed), so players learn half-lives. The user may want the factor tuned.
 - Beta-plus splits into positron emission and electron capture. The split is measured for a couple of dozen nuclei (kept from NUBASE, potassium-40 by hand); the rest use `positronFraction` in `src/engine.js`, a rough curve.
 - itch.io page `daxmick.itch.io/realchemy` is a draft (600x750 window, Alegreya body). The user is finishing their account before publishing. Not yet tested there: saving across reloads, phone layout. Donations are through itch's "Support This Game".
 - Ideas offered, not requested: share-preview title and picture, a "Report a mistake" link, a two-column desktop layout.
@@ -44,8 +45,7 @@ Open:
 
 ## Running it
 
-- A push to main deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
+- A push to main runs the tests, then deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
 - LAN server: `python3 -m http.server 8899 --bind 0.0.0.0 --directory dist/app` (8000 and 8765 are used by other apps). `ufw` is on, so other devices may need port 8899 allowed.
 - The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project (e.g. `npm i playwright` in the scratchpad, then set `NODE_PATH`), and send screenshots.
-- Stage files by name. The folder holds an untracked file of the user's (`.game_save`) and the repo is public.
-- `.game_save` is the user's own save (24 December 2026: base64 of the JSON kept in localStorage `realchemy-save-v1`; 63 elements, hydrogen to europium). Useful for trying changes against a real, late game.
+- Stage files by name: the repo is public.

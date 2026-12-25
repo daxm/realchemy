@@ -1,7 +1,7 @@
-"""Source of truth for ReAlchemy's items, reactions and badges.
+"""Source of truth for ReAlchemy's items and reactions.
 
 Run to regenerate data.json. Hand-written particles and nuclear steps live here.
-Elements, isotopes, compounds and materials come from the other files in this folder.
+Elements, isotopes, compounds, materials, warnings and seals come from the other files in this folder.
 Masses of the hand-written particles are CODATA rest energies in MeV.
 """
 import json
@@ -35,8 +35,6 @@ ITEMS = {
     "t": item("\u00b3H", "Triton", 1, 3, 0, "Tritium nucleus: one proton, two neutrons. Radioactive.", 2808.92113298, "nucleus", "H", [1, 3]),
     "he3": item("\u00b3He", "Helium-3", 2, 3, 0, "Two protons, one neutron.", 2808.39160743, "nucleus", "He", [2, 3]),
     "he4": item("\u2074He", "Helium-4", 2, 4, 0, "The alpha particle. Very tightly bound.", 3727.3794066, "nucleus", "He", [2, 4]),
-    "H": item("H", "Hydrogen atom", 0, 1, 1, "A proton holding one electron.", None, "atom", "H"),
-    "He": item("He", "Helium atom", 0, 4, 2, "A noble gas. It bonds with almost nothing.", None, "atom", "He"),
     "H2": item("H\u2082", "Hydrogen gas", 0, 2, 2, "Two hydrogen atoms sharing their electrons.", None, "molecule", "H"),
     # "bonus": on the shelf early only if the player turns on free gifts.
     "O2": dict(item("O\u2082", "Oxygen gas", 0, 32, 16, "Two oxygen atoms sharing their electrons. What you breathe.",
@@ -186,8 +184,7 @@ def add_atoms():
     weights = nuclides.atomic_weights()
     for z, (sym, name, fact) in enumerate(elements.ELEMENTS, 1):
         FORMULA[sym] = sym
-        if sym not in ITEMS:
-            ITEMS[sym] = item(sym, f"{name} atom", 0, MAIN_A[z], z, fact, None, "atom", sym)
+        ITEMS[sym] = item(sym, f"{name} atom", 0, MAIN_A[z], z, fact, None, "atom", sym)
         ITEMS[sym].update(Z=z, weight=weights[z])
     assert all(z in MAIN_A for z in range(1, 119))
 

@@ -1,19 +1,9 @@
 // Plays the sandbox: atoms from electrons, a catalysed reaction, the full periodic table and paging.
 const { chromium, devices } = require("playwright");
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
-
-const APP = path.join(__dirname, "../dist/app");
-const TYPES = { ".html": "text/html", ".json": "application/json", ".js": "text/javascript", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const serve = require("./serve");
 
 (async () => {
-  const server = http.createServer((req, res) => {
-    const file = path.join(APP, req.url === "/" ? "index.html" : path.normalize(req.url));
-    if (!file.startsWith(APP) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] });
-    res.end(fs.readFileSync(file));
-  }).listen(0);
+  const server = serve();
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
   const errors = [];
