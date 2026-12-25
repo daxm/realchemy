@@ -36,33 +36,33 @@ CO2|Carbon dioxide|C + O2 -> CO2|T900-2500 spark|What burning and breathing give
 MgO|Magnesium oxide|2 Mg + O2 -> 2 MgO|T750-3000 spark|The white ash of a burning magnesium ribbon.
 Al2O3|Alumina|4 Al + 3 O2 -> 2 Al2O3|T700-2500|Ruby and sapphire are this with a trace of impurity.
 SiO2|Silica (quartz)|Si + O2 -> SiO2|T900-2000|Sand, quartz and flint are mostly this.
-Fe2O3|Rust|4 Fe + 3 O2 -> 2 Fe2O3|T260-600 cat:H2O|Iron rusts far faster when water is around.
+Fe2O3|Rust|4 Fe + 3 O2 -> 2 Fe2O3|T260-600 cat:H2O|Iron rusts far faster when water is around. Real rust also holds some water.
 Fe3O4|Magnetite|3 Fe + 2 O2 -> Fe3O4|T800-1800|A natural magnet: the lodestone of early compasses.
 CuO|Copper(II) oxide|2 Cu + O2 -> 2 CuO|T600-1200|The black layer on heated copper.
 ZnO|Zinc oxide|2 Zn + O2 -> 2 ZnO|T700-2000|The white in sunscreen.
-TiO2|Titanium dioxide|Ti + O2 -> TiO2|T800-2500|The whitest common pigment.
+TiO2|Titanium dioxide|Ti + O2 -> TiO2|T800-2500|The most widely used white pigment.
 PbO|Lead oxide|2 Pb + O2 -> 2 PbO|T600-1200|Once used in glazes and glass.
 SnO2|Cassiterite|Sn + O2 -> SnO2|T900-2000|The main ore of tin.
 B2O3|Boron oxide|4 B + 3 O2 -> 2 B2O3|T900-2500|Goes into heat-proof glass.
 CaO|Quicklime|2 Ca + O2 -> 2 CaO|T700-1500 spark|Calcium burns brick-red. Roasting limestone makes the same lime, one of humanity's oldest chemical processes.
 
 # Hydrides and acids
-NH3|Ammonia|N2 + 3 H2 -> 2 NH3|T650-900 P100 cat:Fe|The Haber process. Its fertiliser feeds about half the world.
+NH3|Ammonia|N2 + 3 H2 -> 2 NH3|T650-900 P100 cat:Fe|The Haber process. Its fertiliser helps feed billions of people.
 CH4|Methane|C + 2 H2 -> CH4|T700-1200 P10 cat:Ni|The main part of natural gas.
 HCl|Hydrogen chloride|H + Cl -> HCl|T2-3000|Dissolved in water it is the acid in your stomach.
-H2CO3|Carbonic acid|CO2 + H2O -> H2CO3|T270-320 P2|The fizz in soft drinks.
+H2CO3|Carbonic acid|CO2 + H2O -> H2CO3|T270-320 P2|Forms when carbon dioxide dissolves in water. Only a little of the gas changes this way.
 CH3COOH|Vinegar (acetic acid)|C2H5OH + O2 -> CH3COOH + H2O|T290-310 cat:enzyme|Microbes turn wine sour this way.
 
 # Bases and salts
-NaOH|Caustic soda|2 Na + 2 H2O -> 2 NaOH + H2|T270-373|Sodium skitters across water and gives off hydrogen.
+NaOH|Caustic soda|2 Na + 2 H2O -> 2 NaOH + H2|T270-373|Sodium reacts violently with water and gives off hydrogen.
 Ca(OH)2|Slaked lime|CaO + H2O -> Ca(OH)2|T270-600|The binder in old mortar.
 NaCl|Table salt|Na + Cl -> NaCl|T2-1500|A violent metal and a poisonous gas make dinner seasoning.
 KCl|Potassium chloride|K + Cl -> KCl|T2-1500|A common fertiliser and salt substitute.
-MgCl2|Magnesium chloride|Mg + 2 Cl -> MgCl2|T2-1500|Sea water's bitter salt.
+MgCl2|Magnesium chloride|Mg + 2 Cl -> MgCl2|T2-1500|Part of what makes sea water taste bitter.
 CaCl2|Calcium chloride|Ca + 2 Cl -> CaCl2|T2-1500|Melts ice on roads.
 NaF|Sodium fluoride|Na + F -> NaF|T2-1500|Added to toothpaste.
 CaF2|Fluorite|Ca + 2 F -> CaF2|T2-1600|The mineral that gave fluorescence its name.
-KI|Potassium iodide|K + I -> KI|T2-900|Added to salt to prevent goitre.
+KI|Potassium iodide|K + I -> KI|T2-900|Added to salt to prevent iodine deficiency.
 AgCl|Silver chloride|Ag + Cl -> AgCl|T2-700|Darkens in light: the basis of early photography.
 NH4Cl|Sal ammoniac|NH3 + HCl -> NH4Cl|T200-550|Two invisible gases meet and make white smoke.
 CaCO3|Limestone|CaO + CO2 -> CaCO3|T270-1000|Chalk, marble, shells and coral.
@@ -82,7 +82,7 @@ Al2Si2O5(OH)4|Kaolin clay|Al2O3 + 2 SiO2 + 2 H2O -> Al2Si2O5(OH)4|T400-600 P100|
 
 # Metals from their ores
 Fe|Smelted iron|2 Fe2O3 + 3 C -> 4 Fe + 3 CO2|T1100-2000|The blast furnace: carbon steals the oxygen.
-Cu|Smelted copper|2 CuO + C -> 2 Cu + CO2|T900-1500|Perhaps first found by accident in a hot kiln.
+Cu|Smelted copper|2 CuO + C -> 2 Cu + CO2|T900-1500|Charcoal turns the black oxide into bright metal.
 Sn|Smelted tin|SnO2 + C -> Sn + CO2|T1200-1800|Needed for bronze.
 Pb|Smelted lead|2 PbO + C -> 2 Pb + CO2|T900-1400|One of the easiest metals to win.
 Al|Smelted aluminium|2 Al2O3 -> 4 Al + 3 O2|T1200-1350 elec|The Hall-Heroult process. Electricity made aluminium cheap.
@@ -97,7 +97,7 @@ C6H6|Benzene|6 C + 3 H2 -> C6H6|T900-1400 P5|A ring of six carbons at the heart 
 
 # Life chemistry
 glucose=C6H12O6|Glucose|6 CO2 + 6 H2O -> glucose + 6 O2|T280-315 light cat:chlorophyll|Photosynthesis. Almost all food starts here.
-C12H22O11|Table sugar|2 glucose -> C12H22O11 + H2O|T290-320 cat:enzyme|Plants join two simple sugars.
+C12H22O11|Table sugar|2 glucose -> C12H22O11 + H2O|T290-320 cat:enzyme|Plants join glucose to fructose, a rearranged form of glucose.
 C2H5OH|Ethanol|glucose -> 2 C2H5OH + 2 CO2|T285-310 cat:yeast|Fermentation, the chemistry of beer and wine.
 C3H6O3|Lactic acid|glucose -> 2 C3H6O3|T290-320 cat:enzyme|Sours yoghurt, and builds up in hard-working muscle.
 CO(NH2)2|Urea|2 NH3 + CO2 -> CO(NH2)2 + H2O|T400-500 P100|In 1828 it showed that living chemistry is ordinary chemistry.

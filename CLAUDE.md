@@ -29,7 +29,7 @@ The data now covers the whole chart of nuclides, all 118 elements, about 60 comp
 Open:
 - Two-outcome reactions are built for deuteron + deuteron only (a `branches` list on the reaction). Other two-way nuclear reactions could use it too.
 - Superheavy elements (above fermium) are reached by plain two-nucleus captures, which is not how they are made. Real ones need accelerators and boil off neutrons. A future stage could add an accelerator.
-- Conditions on chemistry and materials (temperature windows, pressures) are rounded and written from memory. On 24 December 2026 they and the fact texts were re-read and only a handful checked by web search (Sun core pressure, helium burning, steel, sterling silver, sea water, astatine, zinc sulfide). The rest are unchecked. Recipe proportions are simplified (sea water is far too salty).
+- Fact texts were checked against web pages (mostly Wikipedia) on 24 December 2026: verdicts and limits are in `docs/factcheck.md`. Temperature windows and pressures of chemistry and material recipes are mostly unverified. Help texts and engine-written isotope notes were not checked. Recipe proportions are simplified (sea water is far too salty).
 - Spontaneous fission, isomers, delayed emission and fully-stripped-ion effects are not modelled. Half-lives are for neutral atoms.
 - `Engine.matches()` now searches name, symbol, element symbol and element name. The user was never asked, so they may want to change it.
 - On an iPhone-width screen the Molecules and Materials filter buttons wrap onto a second line.

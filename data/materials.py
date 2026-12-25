@@ -11,15 +11,15 @@ MATERIALS = """
 # Helpers. Life supplies these: the game cannot build a cell.
 chlorophyll|Green leaf|leaf|gift|H2O|Chlorophyll in a leaf catches sunlight.
 yeast|Yeast|yst|gift|glucose|A single-celled fungus that ferments sugar.
-enzyme|Enzymes|enz|gift|glucose|Proteins that speed up one particular reaction.
+enzyme|Enzymes|enz|gift|glucose|Proteins that each speed up particular reactions.
 
 # States of water
 ice|Ice|ice|H2O|T2-272|Water molecules locked in an open lattice, which is why ice floats.
-steam|Steam|stm|H2O|T374-2000|Water as a gas.
+steam|Steam|stm|H2O|T374-2000|Water as an invisible gas. The white cloud you see is tiny droplets.
 
 # Nature
 air|Air|air|4 N2 + O2|T200-400|About 78% nitrogen and 21% oxygen, with a little argon.
-seawater|Sea water|sea|4 H2O + NaCl|T272-373|Salty because rivers keep bringing dissolved rock. Real sea water is about 3.5% salt; this short recipe is far saltier.
+seawater|Sea water|sea|4 H2O + NaCl|T272-373|Salty because rivers and undersea vents keep adding dissolved rock. Real sea water is about 3.5% salt; this short recipe is far saltier.
 sand|Sand|snd|2 SiO2|T200-600|Rock ground down by weather.
 clay|Clay|cly|Al2Si2O5(OH)4 + H2O|T273-350|Soft when wet, permanent when fired.
 marble|Marble|mbl|3 CaCO3|T800-1200 P2000|Limestone recrystallised by heat and pressure.
