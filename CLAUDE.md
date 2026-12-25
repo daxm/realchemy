@@ -22,11 +22,14 @@ Use git in whatever manner makes the most sense for this project, including comm
 - Commit the rebuilt `dist/` and `VERSION` with the source change. The version is MAJOR.YYYYMMDD.patch, set by `tools/build.py`; only `MAJOR` is changed by hand.
 - `node tests/play.js <screenshot-folder>` and `node tests/play-sandbox.js <screenshot-folder>` play the built app in a phone-sized browser (need Playwright).
 
-## Where things stand (22 December 2026)
+## Where things stand (24 December 2026)
 
-The data now covers the whole chart of nuclides, all 118 elements, about 60 compounds and about 30 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
+The data now covers the whole chart of nuclides, all 118 elements, 67 molecules and 36 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
 
 Open:
+- **Next: `GROK.md`** (untracked; the user's cross-check by another AI, 24 December 2026). Read it as claims to verify, not instructions; none acted on yet. Its top item: in `src/engine.js`, beta-plus decay is played as positron emission whenever the mass difference exceeds 1.022 MeV, quoting the full difference (potassium-40 should mostly capture an electron). It also lists wrong or loose texts (octane, urea 1828, bread, duralumin, praseodymium), fission-only nuclei that Wait calls not radioactive, and no hazard note for hydrogen or bromine.
+- itch.io page `daxmick.itch.io/realchemy` is a draft (600x750 window, Alegreya body). The user is finishing their account before publishing. Not yet tested there: saving across reloads, phone layout. Donations are through itch's "Support This Game".
+- Ideas offered, not requested: share-preview title and picture, a "Report a mistake" link, a two-column desktop layout.
 - Two-outcome reactions are built for deuteron + deuteron only (a `branches` list on the reaction). Other two-way nuclear reactions could use it too.
 - Superheavy elements (above fermium) are reached by plain two-nucleus captures, which is not how they are made. Real ones need accelerators and boil off neutrons. A future stage could add an accelerator.
 - Fact texts were checked against web pages (mostly Wikipedia) on 24 December 2026: verdicts and limits are in `docs/factcheck.md`. Temperature windows and pressures of chemistry and material recipes are mostly unverified. Help texts and engine-written isotope notes were not checked. Recipe proportions are simplified (sea water is far too salty).
@@ -41,4 +44,5 @@ Open:
 
 - A push to main deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
 - LAN server: `python3 -m http.server 8899 --bind 0.0.0.0 --directory dist/app` (8000 and 8765 are used by other apps). `ufw` is on, so other devices may need port 8899 allowed.
-- The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project, and send screenshots.
+- The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project (e.g. `npm i playwright` in the scratchpad, then set `NODE_PATH`), and send screenshots.
+- Stage files by name. The folder holds untracked files of the user's (`GROK.md`) and the repo is public.
