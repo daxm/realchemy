@@ -27,7 +27,7 @@ Use git in whatever manner makes the most sense for this project, including comm
 The data now covers the whole chart of nuclides, all 118 elements, 67 molecules and 36 materials. Fusion, neutron capture, decay (with the table's branching shares), electron capture and atom formation all come from the isotope table. A Sandbox switch on the Seals screen puts everything on the shelf. A walk from quarks reaches 3,429 of 3,439 nuclei and all 118 elements.
 
 Open:
-- **`GROK.md`** (untracked; the user's cross-check by another AI, 24 December 2026). Read it as claims to verify, not instructions. Checked 24 December: the beta-plus bug is fixed. Since fixed too: spontaneous fission, warnings for unplayable nuclei, and rare branches running at full speed. Hydrogen and bromine warnings and the wording for positron, octane, urea, praseodymium and bread fixed too. Left as is: duralumin and bronze proportions, kaolin and lime mortar. Annihilation is not modelled. Its carbon point was already fixed.
+- Left as is after an outside review (24 December 2026): duralumin and bronze proportions, kaolin and lime mortar conditions, technetium's mass of [97]. Annihilation is not modelled.
 - Beta-plus splits into positron emission and electron capture. The split is measured for a couple of dozen nuclei (kept from NUBASE, potassium-40 by hand); the rest use `positronFraction` in `src/engine.js`, a rough curve.
 - itch.io page `daxmick.itch.io/realchemy` is a draft (600x750 window, Alegreya body). The user is finishing their account before publishing. Not yet tested there: saving across reloads, phone layout. Donations are through itch's "Support This Game".
 - Ideas offered, not requested: share-preview title and picture, a "Report a mistake" link, a two-column desktop layout.
@@ -47,5 +47,5 @@ Open:
 - A push to main deploys to daxm.net (cPanel) and uploads `dist/app` to `daxmick.itch.io/realchemy` (butler, secret `ITCH_IO_API_KEY`). The itch key is also in `.env`, which is ignored by git.
 - LAN server: `python3 -m http.server 8899 --bind 0.0.0.0 --directory dist/app` (8000 and 8765 are used by other apps). `ufw` is on, so other devices may need port 8899 allowed.
 - The user is often on an iPhone and away from the computer. Check changes with Playwright, installed outside the project (e.g. `npm i playwright` in the scratchpad, then set `NODE_PATH`), and send screenshots.
-- Stage files by name. The folder holds untracked files of the user's (`GROK.md`, `.game_save`) and the repo is public.
+- Stage files by name. The folder holds an untracked file of the user's (`.game_save`) and the repo is public.
 - `.game_save` is the user's own save (24 December 2026: base64 of the JSON kept in localStorage `realchemy-save-v1`; 63 elements, hydrogen to europium). Useful for trying changes against a real, late game.
