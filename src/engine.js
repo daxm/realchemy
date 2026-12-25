@@ -16,7 +16,10 @@ const Engine = (() => {
   const SPANS = [["yoctoseconds", 1e-24], ["zeptoseconds", 1e-21], ["attoseconds", 1e-18], ["femtoseconds", 1e-15],
     ["picoseconds", 1e-12], ["nanoseconds", 1e-9], ["microseconds", 1e-6], ["milliseconds", 1e-3], ["seconds", 1],
     ["minutes", 60], ["hours", 3600], ["days", 86400], ["years", YEAR], ["thousand years", 1e3 * YEAR],
-    ["million years", 1e6 * YEAR], ["billion years", 1e9 * YEAR], ["trillion years", 1e12 * YEAR]];
+    ["million years", 1e6 * YEAR], ["billion years", 1e9 * YEAR], ["trillion years", 1e12 * YEAR],
+    ["million trillion years", 1e18 * YEAR], ["trillion trillion years", 1e24 * YEAR]];
+  const UNIVERSE = 13.8e9 * YEAR; // its age in seconds
+  const ageNote = (half) => (half > UNIVERSE ? " That is longer than the age of the universe." : "");
   const fmtSpan = (s) => {
     const [name, unit] = SPANS.filter(([, u]) => s >= u).pop() || SPANS[0];
     return `${+(s / unit).toPrecision(3)} ${name}`;
@@ -41,6 +44,7 @@ const Engine = (() => {
     "B-": "beta-minus decay: a neutron turns into a proton, and an electron and an antineutrino fly off.",
     "B+": "beta-plus decay: a proton turns into a neutron, and a positron and a neutrino fly off.",
     EC: "electron capture: the nucleus swallows an electron, and a proton turns into a neutron.",
+    "2B-": "double beta decay: two neutrons turn into protons at once, and two electrons and two antineutrinos fly off. It is one of the rarest things ever seen.",
     A: "alpha decay: it ejects a helium-4 nucleus.",
     p: "proton emission: it simply ejects a proton.",
     n: "neutron emission: it simply ejects a neutron.",
@@ -132,6 +136,39 @@ const Engine = (() => {
     return x / (1 + x);
   }
 
+  // A heavy nucleus can split in hundreds of ways. These are a few common ones, each named by its
+  // heavier piece: [protons, mass number, neutrons thrown off, weight]. The lighter piece is what is
+  // left over. A split is skipped if that leftover is not in the table. A split's place in this list is
+  // part of its saved id, so add new ones at the end.
+  const SPLITS = [
+    [52, 134, 3, 35], // tellurium-134
+    [54, 140, 2, 35], // xenon-140
+    [56, 144, 4, 20], // barium-144
+    [50, 132, 3, 10], // tin-132, an especially tightly bound piece
+  ];
+
+  function fissions(data, id, [Z, A, mass, half], share) {
+    const found = SPLITS.map(([Zh, Ah, spare, weight], i) => {
+      const heavy = rowOf(data, Zh, Ah), light = rowOf(data, Z - Zh, A - Ah - spare);
+      if (!heavy || !light) return null;
+      const Q = mass - heavy[2] - light[2] - spare * 8071.318;
+      return Q > 0 ? { i, weight, spare, Q, a: nid(data, Zh, Ah), b: nid(data, Z - Zh, A - Ah - spare) } : null;
+    }).filter(Boolean);
+    const total = found.reduce((sum, f) => sum + f.weight, 0);
+    return found.map(({ i, weight, spare, Q, a, b }) => {
+      const out = { [a]: 1 };
+      out[b] = (out[b] || 0) + 1;
+      out.n = (out.n || 0) + spare;
+      return {
+        id: `decay|${id}|SF${i}`, kind: "decay", generated: true, fission: true, half_life: half,
+        share: (share * weight) / total, Q, inputs: { [id]: 1 }, outputs: out, emits: ["gamma"],
+        note: `${name(data, id)} splits into ${name(data, a)} and ${name(data, b)} and throws off ${spare} neutrons. This is spontaneous fission. It can split many ways, and this is one of them. Half-life: ${fmtSpan(half)}.${ageNote(half)}`,
+        source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center. Which pieces come out is simplified to a few common splits.",
+        energy: `${(Q / 1000).toFixed(3)} MeV`,
+      };
+    });
+  }
+
   // All the ways one nucleus can decay, each with its share of the decays.
   function decays(data, id) {
     if (data.decayCache[id]) return data.decayCache[id];
@@ -150,7 +187,8 @@ const Engine = (() => {
         return [["B+", share * f, "B+"], ["EC", share * (1 - f), f > 0 ? "EC" : "B+"]].filter((b) => b[1] > 0);
       });
       for (const [mode, share, tag] of split) {
-        const to = { "B-": [Z + 1, A], "B+": [Z - 1, A], EC: [Z - 1, A], A: [Z - 2, A - 4], p: [Z - 1, A - 1], n: [Z, A - 1],
+        if (mode === "SF") { list.push(...fissions(data, id, row, share)); continue; }
+        const to = { "B-": [Z + 1, A], "B+": [Z - 1, A], EC: [Z - 1, A], "2B-": [Z + 2, A], A: [Z - 2, A - 4], p: [Z - 1, A - 1], n: [Z, A - 1],
           p2: [Z - 2, A - 2], n2: [Z, A - 2] }[mode];
         const d = rowOf(data, ...to);
         if (!d) continue;
@@ -158,6 +196,7 @@ const Engine = (() => {
         const out = { [daughter]: 1 }, inputs = { [id]: 1 };
         let emits = [], Q = dp - d[2];
         if (mode === "B-") emits = ["e", "anu"];
+        else if (mode === "2B-") emits = ["e", "e", "anu", "anu"];
         else if (mode === "B+") { emits = ["ep", "nu"]; Q -= ELECTRON_PAIR; }
         else if (mode === "EC") { inputs.e = 1; emits = ["nu"]; }
         else {
@@ -169,12 +208,17 @@ const Engine = (() => {
         if (Q <= 0) continue;
         list.push({
           id: `decay|${id}|${tag}`, kind: "decay", generated: true, half_life: half, share, Q, inputs, outputs: out, emits,
-          note: `${name(data, id)} turns into ${name(data, daughter)} by ${MODE_TEXT[mode]} Half-life: ${fmtSpan(half)}.`
+          double: mode === "2B-",
+          note: `${name(data, id)} turns into ${name(data, daughter)} by ${MODE_TEXT[mode]} Half-life: ${fmtSpan(half)}.${ageNote(half)}`
             + (inputs.e ? " It needs an electron from the bench to capture." : ""),
           source: "Masses and half-lives: AME2020 and NUBASE2020, IAEA Atomic Mass Data Center.",
           energy: `${(Q / 1000).toFixed(3)} MeV`,
         });
       }
+      // The table's shares can cover ways the game does not have. The ones it does have then happen
+      // only as often as they really would (physics calls this the partial half-life).
+      const playable = Math.min(1, list.reduce((a, r) => a + r.share, 0) / 100);
+      for (const r of list) r.wait = half / playable;
     }
     return (data.decayCache[id] = list);
   }
@@ -315,15 +359,25 @@ const Engine = (() => {
     return { ok: false, ...explainNothing(data, bench, c) };
   }
 
+  // Half-life in seconds, 0 for stable. Some radioactive nuclei have no decay the game can play.
+  function halfLife(data, id) {
+    const nuc = nucOf(data, id);
+    return (nuc && rowOf(data, ...nuc)?.[3]) || 0;
+  }
+
   // Each unstable particle decays with probability 1 - 2^(-time / half-life).
   // When a nucleus can decay more than one way, the table's percentages choose.
   function wait(data, bench, seconds, random = Math.random) {
     let next = { ...bench };
-    const decayed = [], survived = [];
+    const decayed = [], survived = [], stuck = [];
     for (const id of Object.keys(bench)) {
       const options = decays(data, id);
-      if (!options.length) continue;
-      const chance = 1 - Math.pow(2, -seconds / options[0].half_life);
+      if (!options.length) {
+        if (halfLife(data, id)) stuck.push(id);
+        continue;
+      }
+      // expm1 keeps very small chances accurate, where 1 - 2^x would lose them to rounding.
+      const chance = -Math.expm1((-Math.LN2 * seconds) / options[0].wait);
       for (let i = 0, n = bench[id]; i < n; i++) {
         let pick = options[0];
         if (options.length > 1) {
@@ -336,7 +390,7 @@ const Engine = (() => {
         decayed.push(pick);
       }
     }
-    return { bench: next, decayed, survived };
+    return { bench: next, decayed, survived, stuck };
   }
 
   // A nudge toward something the player can make with what they already have but has not found yet.
@@ -386,7 +440,8 @@ const Engine = (() => {
         const r = capture(data, a, b);
         if (r && !r.endo && !(r.tmin && r.tmax && r.tmin >= r.tmax) && !data.handKeys.has(key(r.inputs)) && fresh(r)) options.push(r);
       }
-      for (const r of decays(data, a)) if (fresh(r) && (!r.inputs.e || have.has("e"))) options.push(r);
+      // A way of decaying that almost never happens is no use as a suggestion.
+      for (const r of decays(data, a)) if (r.share >= 1 && fresh(r) && (!r.inputs.e || have.has("e"))) options.push(r);
       if (have.has("e")) {
         const r = atom(data, a);
         if (r && !data.handKeys.has(key(r.inputs)) && fresh(r)) options.push(r);
@@ -402,7 +457,9 @@ const Engine = (() => {
         // Within an element: a stable nucleus, then a long-lived one, then the rest; lighter first.
         + (it.nuc ? steadiness(data, it.nuc) * 3000 + it.nuc[1] * 10 : 0);
     })) + Math.min(size(r), 9);
-    return options.map((r) => [score(r), r]).sort((x, y) => x[0] - y[0]).map(([s, r]) => Object.assign({ score: s }, r));
+    // A wait longer than the universe has lasted goes to the back of the queue.
+    const endless = (r) => (r.kind === "decay" && r.wait > UNIVERSE ? 2e9 : 0);
+    return options.map((r) => [score(r) + endless(r), r]).sort((x, y) => x[0] - y[0]).map(([s, r]) => Object.assign({ score: s }, r));
   }
 
   // A short, spoiler-free look at what is within reach, for the box that shows when nothing has just happened.
@@ -454,7 +511,7 @@ const Engine = (() => {
     for (const a of held.values()) {
       for (const r of decays(data, a)) {
         // A rare branch, or a wait longer than the game offers, is no help.
-        if (r.share < 5 || r.half_life > 1e17 || (r.inputs.e && !have.has("e"))) continue;
+        if (r.share < 5 || r.wait > 1e17 || (r.inputs.e && !have.has("e"))) continue;
         for (const o of Object.keys(r.outputs)) offer(o, 0, 0, r);
       }
     }
@@ -503,7 +560,7 @@ const Engine = (() => {
       : `Try combining ${list.join(" and ")}${r.cat ? `, with ${r.cat.map((k) => data.items[k].name).join(" and ")} sitting alongside to help` : ""}.`;
     if (filling) text[0] = `Filling a gap. ${text[0]}`;
     if (level >= 3) {
-      if (r.kind === "decay") text.push(`Its half-life is ${fmtSpan(r.half_life)}, so pick a wait of about that length or longer.`);
+      if (r.kind === "decay") text.push(`${r.wait > r.half_life * 1.5 ? `This way of decaying takes about ${fmtSpan(r.wait)} on average` : `Its half-life is ${fmtSpan(r.half_life)}`}, so pick a wait of about that length or longer.${ageNote(r.wait)}`);
       else {
         const lo = r.tmin, hi = r.tmax, sweet = r.best && (r.best[1] || r.best[0]);
         const extras = [r.spark && "a spark may help", r.spark_below && "it needs a spark unless it is very hot", r.elec && "switch the current on",
@@ -525,6 +582,6 @@ const Engine = (() => {
     return [item.name, item.symbol, plain, item.element].some((s) => s && s.toLowerCase().includes(q));
   }
 
-  return { react, wait, quality, fmtT, fmtSpan, matches, hint, nearby, expand, reactionById, capture, atom, decays, generated, nid };
+  return { react, wait, quality, fmtT, fmtSpan, ageNote, matches, hint, nearby, expand, reactionById, capture, atom, decays, halfLife, generated, nid };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

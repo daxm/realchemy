@@ -6,7 +6,8 @@ A B+ entry has a third number where the split is measured: the share of it that 
 (the rest captures an electron).
 Anything that lives under 10^-20 seconds is dropped as a resonance.
 Decay modes kept: B- (beta minus), B+ (beta plus or electron capture), A (alpha),
-p, n, p2 (two protons), n2 (two neutrons). Fission and delayed emission are left out.
+p, n, p2 (two protons), n2 (two neutrons), SF (spontaneous fission), 2B- (double beta). Delayed emission, including fission
+that follows a beta decay, is left out.
 """
 import re
 from pathlib import Path
@@ -18,7 +19,7 @@ UNITS = {"ys": 1e-24, "zs": 1e-21, "as": 1e-18, "ps": 1e-12, "ns": 1e-9, "us": 1
          "Gy": 1e9 * YEAR, "Ty": 1e12 * YEAR, "Py": 1e15 * YEAR, "Ey": 1e18 * YEAR,
          "Zy": 1e21 * YEAR, "Yy": 1e24 * YEAR}
 MODE_NAMES = {"B-": "B-", "B+": "B+", "EC": "B+", "EC+B+": "B+", "e+": "B+", "A": "A",
-              "p": "p", "2p": "p2", "n": "n", "2n": "n2"}
+              "p": "p", "2p": "p2", "n": "n", "2n": "n2", "SF": "SF", "2B-": "2B-"}
 
 
 # Splits the table does not list but that matter. Potassium-40 emits a positron in about 0.001% of
@@ -44,9 +45,14 @@ def modes_of(text):
             continue
         share = float(m[3]) if m[3] else (0.0 if m[2] == "?" else 100.0)
         found[name] = max(found.get(name, 0), share)
-    if found and not any(found.values()):  # Nothing measured: take the first listed as the expected one.
-        found[next(iter(found))] = 100.0
-    return [[k, round(v, 4)] for k, v in sorted(found.items(), key=lambda kv: -kv[1]) if v]
+    # Nothing measured: take the first listed as the expected one. Fission is set aside first, so that a
+    # measured fission share does not wipe out an unmeasured main decay: that one gets what is left over.
+    fission = found.pop("SF", None)
+    if found and not any(found.values()):
+        found[next(iter(found))] = 100.0 - (fission or 0)
+    if fission is not None:
+        found["SF"] = fission if fission or found else 100.0
+    return [[k, float(f"{v:.4g}")] for k, v in sorted(found.items(), key=lambda kv: -kv[1]) if v]
 
 
 def _read():

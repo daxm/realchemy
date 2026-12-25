@@ -339,3 +339,35 @@ test("unmeasured beta-plus splits follow the curve", () => {
   assert.ok(positronShare("18F") > 0.85); // real: 97%
   assert.ok(positronShare("65Zn") < 0.1); // real: 1.4%
 });
+
+test("heavy nuclei split in two, keeping every proton and neutron", () => {
+  const splits = Engine.decays(DATA, "252Cf").filter((r) => r.fission);
+  assert.equal(splits.length, 4);
+  assert.ok(Math.abs(splits.reduce((a, r) => a + r.share, 0) - 3.1) < 0.1);
+  for (const r of splits) assert.ok(r.Q > 150000 && r.Q < 260000, `${r.id} ${r.Q}`);
+  assert.ok(Engine.decays(DATA, "259Fm").every((r) => r.fission));
+  const out = Engine.wait(DATA, { "259Fm": 1 }, 1e6, () => 0);
+  assert.equal(out.decayed.length, 1);
+  assert.ok(out.bench.n >= 2);
+});
+
+test("a rare way of decaying stays rare when it is the only one played", () => {
+  const [alpha] = Engine.decays(DATA, "244Bk").filter((r) => !r.fission);
+  assert.ok(alpha.wait > alpha.half_life * 1000);
+  assert.equal(Engine.wait(DATA, { "244Bk": 1 }, alpha.half_life, () => 0.01).decayed.length, 0);
+});
+
+test("a radioactive nucleus with no playable decay is reported as stuck", () => {
+  assert.deepEqual(Engine.wait(DATA, { "49Ni": 1 }, 1e9).stuck, ["49Ni"]);
+});
+
+test("double beta decay is possible but all but never happens", () => {
+  const [r] = Engine.decays(DATA, "128Te");
+  assert.ok(r.double);
+  assert.deepEqual(r.outputs, { "128Xe": 1 });
+  assert.match(r.note, /longer than the age of the universe/);
+  const long = Engine.wait(DATA, { "128Te": 1 }, 3.1556926e16, () => 1e-12);
+  assert.equal(long.decayed.length, 0);
+  assert.ok(long.survived[0].chance > 0);
+  assert.equal(Engine.wait(DATA, { "128Te": 1 }, 3.1556926e16, () => 0).decayed.length, 1);
+});

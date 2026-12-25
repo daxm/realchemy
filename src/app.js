@@ -106,11 +106,11 @@
     if (item.shelf === "atom") {
       return radioElement(id) ? "Radioactive: every form of this element breaks down, giving off radiation." : null;
     }
-    const decay = item.nuc && Engine.decays(DATA, id)[0];
-    if (!decay) return null;
-    return decay.half_life > 1e17
-      ? "Very weakly radioactive."
-      : `Radioactive. Half-life: ${Engine.fmtSpan(decay.half_life)}. Strong sources are dangerous to be near.`;
+    const half = item.nuc ? Engine.halfLife(DATA, id) : 0;
+    if (!half) return null;
+    return half > 1e17
+      ? `Very weakly radioactive. Half-life: ${Engine.fmtSpan(half)}.${Engine.ageNote(half)}`
+      : `Radioactive. Half-life: ${Engine.fmtSpan(half)}. Strong sources are dangerous to be near.`;
   }
   const warnings = (id) => [DATA.items[id].hazard, radiation(id)].filter(Boolean)
     .map((text) => el("p", "hazard", `\u26a0 ${text}`));
@@ -624,15 +624,19 @@
     bench = out.bench;
     if (out.decayed.length) {
       const found = discovering(() =>
-        out.decayed.flatMap((r) => record(r, BADGE_FOR_DECAY[r.id] || [])));
-      const r = out.decayed[0];
-      report("Something decayed", r.note, { ok: true, reaction: r, news: found.news });
+        out.decayed.flatMap((r) => record(r, r.double ? ["unreachable"] : BADGE_FOR_DECAY[r.id] || [])));
+      // With several decays at once, a split is the one worth showing.
+      const r = out.decayed.find((d) => d.double) || out.decayed.find((d) => d.fission) || out.decayed[0];
+      report(r.double ? "The unreachable happened" : r.fission ? "It split in two" : "Something decayed", r.note, { ok: true, reaction: r, news: found.news });
       render();
       found.show();
       return;
     } else if (out.survived.length) {
       const pct = out.survived[0].chance * 100;
-      report("Still there", `It survived this time. The chance of decay over that wait was ${pct < 0.01 ? "under 0.01" : +pct.toPrecision(2)}%.`);
+      report("Still there", `It survived this time. The chance of decay over that wait was ${pct < 0.01 ? "under 0.01" : +pct.toPrecision(2)}%.${Engine.ageNote(out.survived[0].reaction.half_life)}`);
+    } else if (out.stuck.length) {
+      const what = DATA.items[out.stuck[0]].name;
+      report("Time passes", `${what} is radioactive, but the game does not yet have the way it breaks down, so it stays as it is.`);
     } else {
       report("Time passes", "Nothing on the bench is radioactive, so nothing changes.");
     }
