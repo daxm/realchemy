@@ -52,7 +52,7 @@ paper|Paper|ppr|2 cellulose + H2O|T330-380|Matted plant fibres.
 charcoal|Charcoal|chc|cellulose|T600-900|Wood heated without air.
 polyethylene|Polyethylene|PE|8 C2H4|T350-550 P100|The most common plastic.
 dough|Dough|dgh|starch + H2O + NaCl|T285-310|Flour, water and salt.
-bread|Bread|brd|dough + yeast|T450-500|Yeast's gas makes it rise; heat browns it.
+bread|Bread|brd|dough + yeast|T450-500|Yeast's gas makes the dough rise before baking. The oven then kills the yeast and browns the crust.
 """
 
 

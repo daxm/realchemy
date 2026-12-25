@@ -6,6 +6,7 @@ Radioactivity is not listed here: the app works that out from the isotope table.
 
 HAZARDS = {
     # Gases
+    "H2": "Very flammable, and it can explode when mixed with air. Its flame is almost invisible in daylight.",
     "Cl2": "Poisonous gas that burns the lungs and eyes. Never mix bleach with other cleaners, which can release it.",
     "F2": "Highly toxic and very reactive gas. It attacks almost everything, including skin and glass.",
     "O3": "Irritates and damages the lungs at ground level. High in the sky it shields us from ultraviolet light.",
@@ -46,6 +47,7 @@ HAZARDS = {
     "Cl": "Atoms pair up into chlorine, a poisonous gas.",
     "P": "The white form is poisonous and catches fire in air.",
     "As": "A well-known poison.",
+    "Br": "A poisonous liquid that burns the skin and gives off choking fumes.",
     "Cd": "Poisonous, and damages the kidneys.",
     "Hg": "Poisonous, especially as vapour.",
     "Tl": "Very poisonous, even through skin.",

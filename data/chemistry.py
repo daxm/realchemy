@@ -92,7 +92,7 @@ C2H6|Ethane|2 CH4 -> C2H6 + H2|T1000-1300|The second part of natural gas.
 C2H4|Ethylene|C2H6 -> C2H4 + H2|T1000-1300|Ripens fruit and makes plastic.
 C3H8|Propane|C2H6 + CH4 -> C3H8 + H2|T700-1100 P5|Barbecue gas.
 C4H10|Butane|2 C2H6 -> C4H10 + H2|T700-1100 P5|Lighter fuel.
-C8H18|Octane|2 C4H10 -> C8H18 + H2|T700-1100 P5|A yardstick for petrol.
+C8H18|Octane|2 C4H10 -> C8H18 + H2|T700-1100 P5|Found in petrol. The octane rating is named for a branched form of it, iso-octane.
 C6H6|Benzene|6 C + 3 H2 -> C6H6|T900-1400 P5|A ring of six carbons at the heart of countless molecules.
 
 # Life chemistry
@@ -101,7 +101,7 @@ fructose=C6H12O6|Fructose|glucose -> fructose|T325-360 cat:enzyme|Fruit sugar: t
 C12H22O11|Table sugar|glucose + fructose -> C12H22O11 + H2O|T290-320 cat:enzyme|Plants join two simple sugars, glucose and fructose.
 C2H5OH|Ethanol|glucose -> 2 C2H5OH + 2 CO2|T285-310 cat:yeast|Fermentation, the chemistry of beer and wine.
 C3H6O3|Lactic acid|glucose -> 2 C3H6O3|T290-320 cat:enzyme|Sours yoghurt, and builds up in hard-working muscle.
-CO(NH2)2|Urea|2 NH3 + CO2 -> CO(NH2)2 + H2O|T400-500 P100|In 1828 it showed that living chemistry is ordinary chemistry.
+CO(NH2)2|Urea|2 NH3 + CO2 -> CO(NH2)2 + H2O|T400-500 P100|A common fertiliser. In 1828 it was made from non-living chemicals, by another route, showing that living chemistry is ordinary chemistry.
 glycine=C2H5NO2|Glycine|2 CH4 + NH3 + 2 H2O -> glycine + 5 H2|T300-400 spark|Sparks through simple gases made amino acids in the Miller-Urey experiment.
 alanine=C3H7NO2|Alanine|3 CH4 + NH3 + 2 H2O -> alanine + 6 H2|T300-400 spark|An amino acid also found in meteorites.
 """

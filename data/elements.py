@@ -59,7 +59,7 @@ Cs|Caesium|Its atoms define the second.
 Ba|Barium|Its sulfate makes guts show up on X-rays.
 La|Lanthanum|Improves camera lenses.
 Ce|Cerium|Makes the sparks in lighter flints.
-Pr|Praseodymium|Part of the glass in some welders' goggles.
+Pr|Praseodymium|Part of the glass in glassblowers' goggles, which blocks a glaring yellow light.
 Nd|Neodymium|Makes very strong magnets.
 Pm|Promethium|Radioactive and almost absent from nature.
 Sm|Samarium|Makes magnets that survive heat.
